@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeadersForOrigin, isAllowedOrigin } from "../_shared/cors.js";
+import { isValidTempleTourRequest } from "../_shared/customerRequestValidation.js";
 const allowedTypes = new Set(["cab_booking", "tour_quote", "temple_tour", "cab_attachment"]);
 const validMobile = (value: unknown) => typeof value === "string" && /^[6-9]\d{9}$/.test(value);
 const validText = (value: unknown, max: number, required = false) => typeof value === "string" && value.length <= max && (!required || value.trim().length > 0);
@@ -22,7 +23,7 @@ function whatsappEnquiryDetails(type: string, data: Record<string, unknown>, req
       ? data.temples.map((temple) => isObject(temple) ? oneLine(temple.name) : "").filter(Boolean).slice(0, 8).join(", ")
       : "";
     details.push(`Start: ${oneLine(data.start)}`, `Date: ${oneLine(data.travelDate)}`, `Days/travellers: ${oneLine(data.days)}/${oneLine(data.travellers)}`,
-      `Vehicle: ${isObject(data.vehicle) ? oneLine(data.vehicle.label) : ""}`, `Temples: ${temples || "See admin console"}`);
+      `Vehicle: ${isObject(data.vehicle) ? oneLine(data.vehicle.label) : oneLine(data.vehicle)}`, `Temples: ${temples || "See admin console"}`);
   }
   return details.join(" | ").slice(0, 900);
 }
@@ -89,9 +90,7 @@ function validateRequest(type: string, data: Record<string, unknown>) {
       && validText(data.vehicle, 100, true) && validText(data.tripType, 60, true) && validText(data.notes, 1000);
   }
   if (type === "temple_tour") {
-    return validText(data.start, 300, true) && validText(data.travelDate, 10, true) && isIntegerBetween(data.days, 1, 30)
-      && isIntegerBetween(data.travellers, 1, 40) && validText(data.vehicle, 100, true) && Array.isArray(data.temples)
-      && data.temples.length > 0 && data.temples.length <= 60 && data.temples.every((temple) => isObject(temple) && validText(temple.name, 180, true));
+    return isValidTempleTourRequest(data);
   }
   if (type === "cab_attachment") {
     if (!validText(data.ownerName, 120, true) || !validMobile(data.ownerMobile) || !validText(data.city, 100, true)

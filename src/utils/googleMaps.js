@@ -1,4 +1,5 @@
 import { isIndianCoordinate } from "./locationSearch.js";
+import { fetchWithNetworkRetry } from "./networkFetch.js";
 
 let googleMapsPromise;
 
@@ -161,6 +162,16 @@ function validateRoutePoints(points) {
   }
 }
 
+function durationHoursFromSeconds(seconds) {
+  return Number.isFinite(seconds) && seconds > 0 ? seconds / 3600 : null;
+}
+
+function parseGoogleDurationHours(duration) {
+  if (typeof duration !== "string") return null;
+  const seconds = Number.parseFloat(duration.endsWith("s") ? duration.slice(0, -1) : duration);
+  return durationHoursFromSeconds(seconds);
+}
+
 export async function getGoogleDrivingDistanceKm(points, apiKey) {
   validateRoutePoints(points);
   const { Route } = await loadGoogleMapsLibrary(apiKey, "routes");
@@ -179,6 +190,116 @@ export async function getGoogleDrivingDistanceKm(points, apiKey) {
     throw new Error("Google Maps could not find a complete driving route for these locations.");
   }
   return distanceMeters / 1000;
+}
+
+function getEstimatedTollAmount(tollInfo) {
+  if (!tollInfo) return 0;
+  const prices = tollInfo.estimatedPrice;
+  if (!Array.isArray(prices) || prices.length === 0) {
+    throw new Error("Google Maps found tolls but could not price them. Please request a manual quotation.");
+  }
+
+  const total = prices.reduce((sum, price) => {
+    if (price.currencyCode !== "INR") {
+      throw new Error("The route toll price is not available in rupees. Please request a manual quotation.");
+    }
+    const units = Number(price.units || 0);
+    const nanos = Number(price.nanos || 0);
+    if (!Number.isFinite(units) || units < 0 || !Number.isFinite(nanos) || nanos < 0) {
+      throw new Error("Google Maps returned an invalid toll price. Please request a manual quotation.");
+    }
+    return sum + units + nanos / 1_000_000_000;
+  }, 0);
+
+  return Math.ceil(total);
+}
+
+async function fetchOsrmDrivingRoute(points, fetchImpl = fetch) {
+  validateRoutePoints(points);
+  const joined = points.map(({ lon, lat }) => `${lon},${lat}`).join(";");
+  const endpoints = [
+    `https://router.project-osrm.org/route/v1/driving/${joined}?overview=false&steps=false`,
+    `https://routing.openstreetmap.de/routed-car/route/v1/driving/${joined}?overview=false&steps=false`,
+  ];
+  let routeNotFound = false;
+  let serviceUnavailable = false;
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetchWithNetworkRetry(fetchImpl, endpoint);
+      if (!response.ok) { serviceUnavailable = true; continue; }
+      const data = await response.json();
+      const route = data.routes?.[0];
+      const distanceMeters = route?.distance;
+      if (data.code !== "Ok" || !Number.isFinite(distanceMeters) || distanceMeters <= 0) {
+        routeNotFound = true;
+        continue;
+      }
+      const firstLegMeters = route.legs?.[0]?.distance;
+      return {
+        distanceKm: distanceMeters / 1000,
+        durationHours: durationHoursFromSeconds(route.duration),
+        firstLegDistanceKm: Number.isFinite(firstLegMeters) && firstLegMeters > 0
+          ? firstLegMeters / 1000
+          : null,
+      };
+    } catch {
+      serviceUnavailable = true;
+    }
+  }
+  if (routeNotFound) throw new Error("A complete road route could not be found for these locations.");
+  if (serviceUnavailable) throw new Error("Routing service is unavailable from both providers. Please retry or request a manual quotation.");
+  throw new Error("The road-routing service is unavailable.");
+}
+
+export async function getDrivingRouteEstimate(points, apiKey, fetchImpl = fetch) {
+  validateRoutePoints(points);
+  if (!apiKey?.trim()) {
+    const osrmRoute = await fetchOsrmDrivingRoute(points, fetchImpl);
+    return {
+      ...osrmRoute,
+      tollAmount: 0,
+      tollEstimateIncluded: false,
+    };
+  }
+  try {
+    const { Route } = await loadGoogleMapsLibrary(apiKey, "routes");
+    const request = {
+      origin: toGoogleLatLng(points[0]),
+      destination: toGoogleLatLng(points[points.length - 1]),
+      travelMode: "DRIVING",
+      extraComputations: ["TOLLS"],
+      routeModifiers: { tollPasses: ["IN_FASTAG"] },
+      fields: ["distanceMeters", "duration", "legs.distanceMeters", "travelAdvisory.tollInfo"],
+    };
+    if (points.length > 2) {
+      request.intermediates = points.slice(1, -1).map((point) => ({ location: toGoogleLatLng(point) }));
+    }
+    const { routes = [] } = await Route.computeRoutes(request);
+    const route = routes[0];
+    const distanceMeters = route?.distanceMeters;
+    if (!Number.isFinite(distanceMeters) || distanceMeters <= 0) {
+      throw new Error("Google Maps could not find a complete driving route for these locations.");
+    }
+    return {
+      distanceKm: distanceMeters / 1000,
+      durationHours: parseGoogleDurationHours(route.duration),
+      firstLegDistanceKm: Number.isFinite(route.legs?.[0]?.distanceMeters) && route.legs[0].distanceMeters > 0
+        ? route.legs[0].distanceMeters / 1000
+        : null,
+      tollAmount: getEstimatedTollAmount(route.travelAdvisory?.tollInfo),
+      tollEstimateIncluded: true,
+    };
+  } catch (googleError) {
+    if (/toll|rupees/i.test(googleError?.message || "")) throw googleError;
+    try {
+      const route = await fetchOsrmDrivingRoute(points, fetchImpl);
+      return { ...route, tollAmount: 0, tollEstimateIncluded: false };
+    } catch (routingError) {
+      googleError.message = "Google Maps and the backup road routers are unavailable. Please retry or request a manual quotation.";
+      googleError.routingError = routingError;
+      throw googleError;
+    }
+  }
 }
 
 export async function getGoogleDrivingDistanceMatrixKm(points, apiKey) {
@@ -204,29 +325,49 @@ export async function getGoogleDrivingDistanceMatrixKm(points, apiKey) {
 
 export async function getDrivingRouteDistanceKm(points, apiKey, fetchImpl = fetch) {
   if (apiKey) return getGoogleDrivingDistanceKm(points, apiKey);
-  validateRoutePoints(points);
-  const joined = points.map(({ lon, lat }) => `${lon},${lat}`).join(";");
-  const response = await fetchImpl(`https://router.project-osrm.org/route/v1/driving/${joined}?overview=false&steps=false`);
-  if (!response.ok) throw new Error("The road-routing service is unavailable.");
-  const data = await response.json();
-  const distanceMeters = data.routes?.[0]?.distance;
-  if (data.code !== "Ok" || !Number.isFinite(distanceMeters) || distanceMeters <= 0) {
-    throw new Error("A complete road route could not be found for these locations.");
-  }
-  return distanceMeters / 1000;
+  const { distanceKm } = await fetchOsrmDrivingRoute(points, fetchImpl);
+  return distanceKm;
 }
 
 export async function getDrivingDistanceMatrixKm(points, apiKey, fetchImpl = fetch) {
-  if (apiKey) return getGoogleDrivingDistanceMatrixKm(points, apiKey);
   validateRoutePoints(points);
-  const joined = points.map(({ lon, lat }) => `${lon},${lat}`).join(";");
-  const response = await fetchImpl(`https://router.project-osrm.org/table/v1/driving/${joined}?annotations=distance`);
-  if (!response.ok) throw new Error("Road route suggestions are temporarily unavailable.");
-  const data = await response.json();
-  if (data.code !== "Ok" || !Array.isArray(data.distances) || data.distances.length !== points.length) {
-    throw new Error("A road-based order suggestion could not be calculated.");
+  let googleError;
+  if (apiKey?.trim()) {
+    try {
+      return await getGoogleDrivingDistanceMatrixKm(points, apiKey);
+    } catch (error) {
+      googleError = error;
+    }
   }
-  return data.distances.map((row) => row.map((distanceMeters) => Number.isFinite(distanceMeters)
-    ? distanceMeters / 1000
-    : null));
+
+  const joined = points.map(({ lon, lat }) => `${lon},${lat}`).join(";");
+  const endpoints = [
+    `https://router.project-osrm.org/table/v1/driving/${joined}?annotations=distance`,
+    `https://routing.openstreetmap.de/routed-car/table/v1/driving/${joined}?annotations=distance`,
+  ];
+  let lastError;
+  for (const endpoint of endpoints) {
+    try {
+      const response = await fetchWithNetworkRetry(fetchImpl, endpoint);
+      if (!response.ok) {
+        lastError = new Error(`Road distance matrix returned HTTP ${response.status}.`);
+        continue;
+      }
+      const data = await response.json();
+      if (data.code !== "Ok" || !Array.isArray(data.distances) || data.distances.length !== points.length
+        || data.distances.some((row) => !Array.isArray(row) || row.length !== points.length)) {
+        lastError = new Error("The road provider returned an incomplete distance matrix.");
+        continue;
+      }
+      return data.distances.map((row) => row.map((distanceMeters) => Number.isFinite(distanceMeters) && distanceMeters > 0
+        ? distanceMeters / 1000
+        : null));
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (googleError) {
+    throw new Error("Google Maps and both backup road-distance services are unavailable. Retry later or keep your preferred temple order.", { cause: googleError });
+  }
+  throw new Error("Both road-distance services are unavailable. Retry later or keep your preferred temple order.", { cause: lastError });
 }

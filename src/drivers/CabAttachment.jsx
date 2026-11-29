@@ -4,6 +4,7 @@ import { createSubmissionId } from "../lib/supabase";
 import { normalizeRequestMobile, submitCustomerRequest } from "../services/customerRequestService";
 import { limitPhoneDigits } from "../utils/phoneInput.js";
 import PageMeta from "../components/PageMeta.jsx";
+import RequestConfirmation from "../components/RequestConfirmation.jsx";
 import "./driverRegistration.css";
 import "./cabAttachment.css";
 
@@ -19,11 +20,10 @@ export default function CabAttachment({ whatsappNumber }) {
   const [form, setForm] = useState(initialCabAttachment);
   const [errors, setErrors] = useState({});
   const [review, setReview] = useState(false);
-  const [opened, setOpened] = useState(false);
   const [saving, setSaving] = useState(false);
   const [requestId, setRequestId] = useState("");
   const [saveError, setSaveError] = useState("");
-  const [submissionId] = useState(createSubmissionId);
+  const [submissionId, setSubmissionId] = useState(createSubmissionId);
   const phone = String(whatsappNumber || "").replace(/\D/g, "");
   const message = useMemo(() => buildCabAttachmentMessage(form), [form]);
   const waLink = phone && requestId ? `https://wa.me/${phone}?text=${encodeURIComponent(`${message}\n\nEnquiry reference: ${requestId}`)}` : "";
@@ -44,6 +44,13 @@ export default function CabAttachment({ whatsappNumber }) {
     } catch (cause) {
       setSaveError(cause.message || "We could not save your enquiry. Please try again.");
     } finally { setSaving(false); }
+  }
+
+  function startAnotherEnquiry() {
+    setForm(initialCabAttachment);
+    setErrors({}); setReview(false); setSaving(false); setRequestId(""); setSaveError("");
+    setSubmissionId(createSubmissionId());
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function updateVehicle(index, key, value) {
@@ -86,7 +93,17 @@ export default function CabAttachment({ whatsappNumber }) {
     <section className="attachment-main" id="attachment-form">
       <div className="attachment-shell">
         <div className="attachment-form-card">
-          {review ? <section className="attachment-review">
+          {requestId ? <RequestConfirmation
+            name={form.ownerName}
+            noun="fleet attachment enquiry"
+            description={`Your ${form.vehicles.length} vehicle${form.vehicles.length === 1 ? "" : "s"} (${form.vehicles.map((vehicle) => [vehicle.category, vehicle.model].filter(Boolean).join(" ")).filter(Boolean).join(", ")}) from ${[form.city, form.operatingArea].filter(Boolean).join(" · ")} ${form.vehicles.length === 1 ? "is" : "are"} saved for fleet review. Our team will discuss availability and next steps.`}
+            reference={requestId}
+            referenceLabel="Enquiry reference"
+            whatsappUrl={waLink}
+            whatsappLabel="Review fleet enquiry in WhatsApp"
+            disclaimer="This is an enquiry, not a confirmed vehicle attachment. Our team will contact you about next steps."
+            onStartAnother={startAnotherEnquiry}
+          /> : review ? <section className="attachment-review">
             <span className="attachment-kicker">FINAL STEP · REVIEW</span>
             <h2>Check your enquiry</h2>
             <p className="attachment-intro">Confirm to securely save your details for CabConnect. You can also send the saved enquiry by WhatsApp.</p>
@@ -97,12 +114,10 @@ export default function CabAttachment({ whatsappNumber }) {
               {form.vehicles.map((vehicle, index) => <div key={`vehicle-summary-${index}`}><dt>Vehicle {index + 1}</dt><dd>{[vehicle.category, vehicle.model, vehicle.registration].filter(Boolean).join(" · ")}<br />Assigned driver: {vehicle.driverAssigned === "yes" ? `${vehicle.driverName} (${vehicle.driverMobile})` : "Not assigned"}</dd></div>)}
             </dl>
             {saveError && <p className="attachment-alert" role="alert">{saveError}</p>}
-            {requestId && <p className="attachment-success" role="status">Enquiry saved successfully. Reference: {requestId}. The enquiry is already with our team.</p>}
-            {opened && <p className="attachment-success" role="status">WhatsApp opened with your draft. Your enquiry is already saved.</p>}
             <div className="attachment-review-actions">
               <button className="attachment-secondary" type="button" onClick={() => { setReview(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Edit details</button>
               {!requestId && <button className="attachment-primary" type="button" onClick={saveEnquiry} disabled={saving}>{saving ? "Saving enquiry…" : "Confirm and save"} <span>→</span></button>}
-              {waLink && <a className="attachment-primary" href={waLink} target="_blank" rel="noreferrer" onClick={() => setOpened(true)}>Open WhatsApp <span>↗</span></a>}
+              {waLink && <a className="attachment-primary" href={waLink} target="_blank" rel="noreferrer">Open WhatsApp <span>↗</span></a>}
             </div>
           </section> : <form className="attachment-form" onSubmit={submit} noValidate>
             <div className="attachment-form-heading">

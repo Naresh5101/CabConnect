@@ -1,8 +1,8 @@
-import { getAttachmentSummary, normalizeRequestData, pickRequestValue } from "./adminRequestPresentation.js";
+import { getAdminRequestCategory, getAdminRequestDestination, getAttachmentSummary, normalizeRequestData, pickRequestValue, requestStatusClass } from "./adminRequestPresentation.js";
 
 const money = (value) => value == null || value === "" ? "—" : new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value));
 const date = (value) => value ? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(value)) : "—";
-const tripLabel = (row) => String(row.request_type || "request").replaceAll("_", " ");
+const tripLabel = getAdminRequestCategory;
 
 function SortHeader({ label, field, sort, onSort }) {
   return <th><button type="button" className="admin-sort-button" onClick={() => onSort(field)}>{label}{sort.field === field ? (sort.direction === "asc" ? " ↑" : " ↓") : ""}</button></th>;
@@ -28,7 +28,7 @@ export default function AdminRequestTable({ rows, count, page, pageSize, selecte
           <td>{row.customer_name}</td><td>{row.mobile}</td>
           <td><span className="admin-table-sub admin-table-place">{summary.vehicles}</span></td>
           <td><span className="admin-table-sub admin-table-place">{summary.location}</span></td>
-          <td><span className={`admin-status status-${row.status.toLowerCase()}`}>{row.status}</span></td>
+          <td><span className={`admin-status status-${requestStatusClass(row.status)}`}>{row.status}</span></td>
           <td>{date(row.created_at)}</td>
         </tr>;
       })}</tbody></table></div>
@@ -36,7 +36,7 @@ export default function AdminRequestTable({ rows, count, page, pageSize, selecte
         const summary = attachmentSummary(row);
         return <button type="button" className={`admin-request-card ${selectedId === row.request_id ? "is-selected" : ""}`} key={row.request_id} onClick={() => onSelect(row.request_id)}>
           <span><strong>{row.customer_name} · {row.request_id.slice(0, 8).toUpperCase()}</strong><small>{row.mobile}<br />{summary.vehicles}<br />{summary.location}<br />Submitted {date(row.created_at)}</small></span>
-          <span className={`admin-status status-${row.status.toLowerCase()}`}>{row.status}</span>
+          <span className={`admin-status status-${requestStatusClass(row.status)}`}>{row.status}</span>
         </button>;
       })}</div>
       {!count && <p className="admin-detail-empty">No matching attachment requests. Change the search or status filter.</p>}
@@ -59,24 +59,24 @@ export default function AdminRequestTable({ rows, count, page, pageSize, selecte
       const data = normalizeRequestData(row.request_data);
       const paymentStatus = pickRequestValue(data, "paymentStatus", "payment_status") || "Not recorded";
       const pickup = pickRequestValue(data, "pickup", "startingLocation", "starting_location", "pickupAddress", "pickup_address", "start") || "Pickup not recorded";
-      const destination = pickRequestValue(data, "destination", "dropoff", "destinationAddress", "destination_address") || "Destination not recorded";
+      const destination = getAdminRequestDestination(data);
       const travelDate = pickRequestValue(data, "travelDate", "pickupDate", "pickup_date", "date");
       return <tr key={row.request_id} className={selectedId === row.request_id ? "is-selected" : ""}>
         <td><button className="admin-table-open" type="button" onClick={() => onSelect(row.request_id)}>{row.request_id.slice(0, 8).toUpperCase()}</button></td>
         <td>{row.customer_name}</td><td>{row.mobile}</td><td>{tripLabel(row)}</td>
         <td><span className="admin-table-sub admin-table-place">{pickup}<br />→ {destination}</span></td>
         <td>{date(travelDate)}</td><td>{money(row.quoted_amount)}</td><td>{paymentStatus}</td>
-        <td><span className={`admin-status status-${row.status.toLowerCase()}`}>{row.status}</span></td><td>{date(row.created_at)}</td>
+        <td><span className={`admin-status status-${requestStatusClass(row.status)}`}>{row.status}</span></td><td>{date(row.created_at)}</td>
       </tr>;
     })}</tbody></table></div>
     <div className="admin-request-cards">{rows.map((row) => {
       const data = normalizeRequestData(row.request_data);
       const pickup = pickRequestValue(data, "pickup", "startingLocation", "starting_location", "pickupAddress", "pickup_address", "start") || "Pickup not recorded";
-      const destination = pickRequestValue(data, "destination", "dropoff", "destinationAddress", "destination_address") || "Destination not recorded";
+      const destination = getAdminRequestDestination(data);
       const travelDate = pickRequestValue(data, "travelDate", "pickupDate", "pickup_date", "date");
       return <button type="button" className={`admin-request-card ${selectedId === row.request_id ? "is-selected" : ""}`} key={row.request_id} onClick={() => onSelect(row.request_id)}>
         <span><strong>{row.customer_name} · {row.request_id.slice(0, 8).toUpperCase()}</strong><small>{row.mobile} · {tripLabel(row)}<br />{pickup} → {destination}<br />Travel {date(travelDate)} · Created {date(row.created_at)} · Quote {money(row.quoted_amount)}</small></span>
-        <span className={`admin-status status-${row.status.toLowerCase()}`}>{row.status}</span>
+        <span className={`admin-status status-${requestStatusClass(row.status)}`}>{row.status}</span>
       </button>;
     })}</div>
     {!count && <p className="admin-detail-empty">No matching requests. Change the search or status filter.</p>}

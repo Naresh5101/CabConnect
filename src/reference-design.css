@@ -614,7 +614,7 @@ html:has(.driver-page:not(.attachment-page)),body:has(.driver-page:not(.attachme
 @media(max-width:900px){.booking-layout{grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:15px}.booking-card{padding:13px}.section-intro h2{font-size:36px}}
 @media(max-width:700px){.booking-layout{grid-template-columns:1fr;gap:13px}.section-intro{padding:0}.section-intro .eyebrow,.section-intro h2,.section-intro>p,.booking-note{display:none}.service-ride-panel{aspect-ratio:2.2/1;margin:0 0 12px}.booking-card{padding:14px 11px}.booking-form-columns{grid-template-columns:1fr}.booking-side-column{margin-top:13px;padding-top:11px}}
 
-.booking-wizard-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:0 0 13px}
+.booking-wizard-progress{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 13px}
 .booking-wizard-progress button{display:flex;align-items:center;gap:7px;min-width:0;padding:8px 9px;border:1px solid #e4e9df;border-radius:7px;background:#f8f9f4;color:#778176;text-align:left;font:inherit;font-size:8px;font-weight:700;cursor:pointer}
 .booking-wizard-progress button span{display:grid;width:19px;height:19px;flex:0 0 19px;place-items:center;border-radius:50%;background:#edf1e9;color:#657466;font-size:8px}
 .booking-wizard-progress button.current{border-color:#9dbd77;background:#eff5e8;color:#234732;box-shadow:inset 0 0 0 1px #9dbd77}
@@ -658,7 +658,7 @@ html:has(.driver-page:not(.attachment-page)),body:has(.driver-page:not(.attachme
 .current-location-button{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:5px 0;border:0;background:transparent;color:#315a40;font-size:8px;font-weight:750;cursor:pointer}
 .current-location-button span{font-size:13px}
 .current-location-button:disabled{opacity:.65;cursor:wait}
-.current-location-message{display:block;margin-top:3px;color:#65776a;font-size:8px;line-height:1.4}
+.current-location-message{display:block;margin-top:5px;color:#365b43;font-size:12px;font-weight:600;line-height:1.5}
 @media(max-width:700px){.booking-layout{width:calc(100% - 24px)}.booking-card{padding:14px 11px}}
 
 /* Compact booking view inspired by the user's split-panel reference. */
@@ -712,14 +712,16 @@ html:has(.driver-page:not(.attachment-page)),body:has(.driver-page:not(.attachme
   .booking-service-tabs button{padding:6px 3px;font-size:7px;white-space:normal;line-height:1.2}
 }
 
-/* Keep the homepage temple photos on one clean, consistent crop. */
+/* Keep the homepage temple photos aligned on their native 3:2 frame without clipping gopurams. */
 .home-temple-grid{align-items:stretch}
 .home-temple-card{display:flex;height:100%;flex-direction:column}
-.home-temple-card img{display:block;flex:0 0 auto;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;object-position:center 45%}
-.home-temple-card>span{flex:1;min-height:58px}
+.home-temple-card img{display:block;flex:0 0 auto;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:center 15%}
+.home-temple-card>span{display:flex;flex:1;flex-direction:column;justify-content:center;min-height:64px;padding:10px 12px}
+.home-temple-card strong{font-size:13px;line-height:1.35}
 @media(max-width:700px){
-  .home-temple-card img{aspect-ratio:16/10}
-  .home-temple-card>span{min-height:54px}
+  .home-temple-card img{aspect-ratio:3/2}
+  .home-temple-card>span{min-height:58px;padding:8px 10px}
+  .home-temple-card strong{font-size:12px}
 }
 
 /* Clear, calm steps for the cab request flow. */
@@ -796,35 +798,57 @@ html:has(.driver-page:not(.attachment-page)),body:has(.driver-page:not(.attachme
 .booking-visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .booking-passenger-field{max-width:190px}
 .booking-trip-extras{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.rental-package-note{margin:-4px 0 0;color:#68776b;font-size:10px;line-height:1.5}
 .ride-vehicle-picker{min-width:0;margin:0;padding:0;border:0}
 .ride-vehicle-picker legend{margin:0 0 3px;color:#263c2e;font-size:13px;font-weight:800}
 .ride-vehicle-picker>p{margin:0 0 8px;color:#758176;font-size:9px;line-height:1.45}
 .ride-vehicle-list{display:grid;gap:7px}
-.ride-vehicle-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 16px;align-items:center;gap:9px;min-width:0;min-height:56px;overflow:hidden;padding:10px 12px;border:1px solid #e0e6df;border-radius:8px;background:#fff;color:#24352b;cursor:pointer;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
+.ride-vehicle-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto 16px;align-items:center;gap:9px;min-width:0;min-height:56px;overflow:hidden;padding:10px 12px;border:1px solid #e0e6df;border-radius:8px;background:#fff;color:#24352b;cursor:pointer;transition:border-color .16s ease,background .16s ease,box-shadow .16s ease}
 .ride-vehicle-card:hover{border-color:#9bb77c;background:#fbfcf8}
 .ride-vehicle-card.selected{border-color:#6f975c;background:#f5f8ef;box-shadow:inset 0 0 0 1px #6f975c}
+.ride-vehicle-card:has(>input:disabled){cursor:not-allowed;opacity:.55}
 .ride-vehicle-card:focus-within{outline:3px solid #dce9d2;outline-offset:2px}
 .ride-vehicle-card>input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .ride-vehicle-copy{display:grid;gap:3px;min-width:0}
 .ride-vehicle-copy strong{overflow:hidden;color:#263c2e;font-size:11px;text-overflow:ellipsis;white-space:nowrap}
 .ride-vehicle-copy small{color:#758176;font-size:8px;line-height:1.35}
+.ride-vehicle-price{position:relative;z-index:2;max-width:130px;color:#24563a;font-size:12px;font-weight:800;text-align:right;white-space:nowrap}
+.ride-vehicle-price:not(:empty){padding:0 2px}
 .ride-vehicle-indicator{width:15px;height:15px;border:1.5px solid #aeb9ad;border-radius:50%;background:#fff}
 .ride-vehicle-card.selected .ride-vehicle-indicator{border:4px solid #315b40}
+.booking-fare-confirmation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,auto);align-items:center;gap:14px;margin-top:16px;padding:14px;border:1px solid #dfe7d9;border-radius:9px;background:#f7f9f4}
+.booking-fare-confirmation>div{display:grid;gap:4px;min-width:0}
+.booking-fare-confirmation>div:first-child>strong{color:#263c2e;font-size:13px}
+.booking-fare-confirmation>div:first-child>small{overflow-wrap:anywhere;color:#657368;font-size:10px;line-height:1.45}
+.booking-fare-confirmation-price{text-align:right}
+.booking-fare-confirmation-price>span,.booking-fare-confirmation-price>small{color:#68776b;font-size:9px}
+.booking-fare-confirmation-price>strong{color:#214832;font-size:17px}
+.booking-fare-confirmation-price>small{line-height:1.4}
+.booking-fare-breakdown{grid-column:1/-1;border-top:1px solid #e2e9dc;padding-top:10px;display:grid;gap:7px}
+.booking-fare-breakdown>div{display:flex;justify-content:space-between;gap:12px;color:#68776b;font-size:10px;line-height:1.45}
+.booking-fare-breakdown>div strong{color:#304735;text-align:right;font-weight:600}
+.booking-fare-breakdown>p{margin:2px 0 0;color:#7a867b;font-size:9px;line-height:1.5}
 @media(max-width:760px){
   .booking-trip-fields{gap:11px}
   .booking-schedule-row.has-return-date{grid-template-columns:1fr}
   .booking-route-fields{gap:8px}
   .booking-departure-row{grid-template-columns:42px minmax(0,1fr) minmax(0,1fr);gap:6px}
-  .ride-vehicle-card{grid-template-columns:minmax(0,1fr) 16px;min-height:58px}
+  .ride-vehicle-card{grid-template-columns:minmax(0,1fr) auto 16px;min-height:58px}
   .ride-vehicle-copy strong{font-size:12px}
   .ride-vehicle-copy small{font-size:9px}
+  .ride-vehicle-price{font-size:11px}
+  .booking-fare-confirmation{grid-template-columns:1fr;gap:10px}
+  .booking-fare-confirmation-price{text-align:left}
 }
 @media(max-width:360px){
   .booking-schedule-row{grid-template-columns:1fr}
   .booking-passenger-field{max-width:none}
   .booking-departure-row{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:5px}
-  .ride-vehicle-card{grid-template-columns:minmax(0,1fr) 14px;gap:7px;padding:8px}
+  .ride-vehicle-card{grid-template-columns:minmax(0,1fr) auto 14px;gap:7px;padding:8px}
   .ride-vehicle-copy small{font-size:8px}
+  .ride-vehicle-price{max-width:95px;font-size:10px}
+  .booking-fare-confirmation{grid-template-columns:1fr;gap:10px}
+  .booking-fare-confirmation-price{text-align:left}
 }
 
 /* Helpful details for pickup areas, pricing scope, and trip terms. */
@@ -874,3 +898,23 @@ html:has(.driver-page:not(.attachment-page)),body:has(.driver-page:not(.attachme
     font-size: 16px !important;
   }
 }
+
+.booking-extra-cost-note{margin:14px 16px 2px;padding:12px 14px;border:1px solid #e5eadd;border-radius:9px;background:#f6f8f1;color:#627064;font-size:11px;line-height:1.6}
+.booking-extra-cost-note strong{color:#334638}
+@media(max-width:700px){.booking-extra-cost-note{margin:12px 10px 2px;padding:11px 12px}}
+
+.booking-card-head-success{margin-bottom:18px}
+.booking-success-counter{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;background:#e9f5dc;color:#426d3e;font-size:18px}
+.booking-success-view{display:grid;justify-items:center;padding:28px clamp(16px,4vw,44px) 22px;border:1px solid #e2eadc;border-radius:14px;background:radial-gradient(circle at 50% 0,#f0f7e9 0,white 58%);text-align:center}
+.booking-success-icon{display:grid;place-items:center;width:54px;height:54px;border:1px solid #d5e8ca;border-radius:50%;background:#eaf5df;color:#477445;font-size:25px;font-weight:800;box-shadow:0 5px 18px #315f2412}
+.booking-success-eyebrow{margin:16px 0 4px;color:#6b8663;font-size:10px;font-weight:800;letter-spacing:.15em}
+.booking-success-view h4{margin:0;color:#243b2d;font:750 clamp(19px,2.4vw,25px)/1.25 Manrope,sans-serif;letter-spacing:-.035em}
+.booking-success-copy{max-width:430px;margin:9px 0;color:#6e7b70;font-size:12px;line-height:1.65}
+.booking-success-reference{display:grid;gap:4px;width:min(100%,390px);margin:14px 0;padding:15px;border:1px solid #e2e9db;border-radius:10px;background:#fbfcf9}
+.booking-success-reference span{color:#788578;font-size:10px;font-weight:700}
+.booking-success-reference strong{color:#23432e;font:800 25px/1.2 Manrope,sans-serif;letter-spacing:.12em}
+.booking-success-reference small{color:#889287;font-size:9px}
+.booking-success-whatsapp{display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,390px);min-height:47px;margin-top:4px;padding:10px 15px;border-radius:8px;background:#1f8f53;color:white;text-decoration:none;font-size:12px;font-weight:800}
+.booking-success-whatsapp:hover{background:#167b45}
+.booking-success-disclaimer{max-width:420px;margin:13px 0 0;color:#788378;font-size:10px;line-height:1.55}
+.booking-success-new{margin-top:14px;padding:9px 13px;border:1px solid #dfe7db;border-radius:8px;background:#fff;color:#465a49;font:inherit;font-size:11px;font-weight:700;cursor:pointer}

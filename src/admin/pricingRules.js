@@ -8,6 +8,12 @@ export function validatePricingRules(rules) {
   if (!positive(rules.tariff.oneWayMinimumKm) || !positive(rules.tariff.roundTripMinimumKmPerDay) || !positive(rules.tariff.localKmPerHour)) {
     return "Minimum trip distances and local kilometres per hour must be greater than zero.";
   }
+  if (rules.tariff.minCityFare !== undefined && !positive(rules.tariff.minCityFare)) {
+    return "Daily ride minimum fare must be a valid positive amount.";
+  }
+  if (rules.tariff.dailyMinimumKm !== undefined && !positive(rules.tariff.dailyMinimumKm)) {
+    return "Daily ride minimum distance must be a valid positive number of kilometres.";
+  }
   for (const vehicleId of PRICING_VEHICLE_IDS) {
     const vehicle = rules.vehicles[vehicleId];
     if (!vehicle) return `Pricing is missing for ${vehicleId}.`;

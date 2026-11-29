@@ -11,18 +11,24 @@ import AdminRequestDetail from "./AdminRequestDetail.jsx";
 import AdminRequestTable from "./AdminRequestTable.jsx";
 import { temples } from "../../temples/templeData.js";
 import PageMeta from "../../components/PageMeta.jsx";
-import { ADMIN_REQUEST_SECTIONS, countAttachmentVehicles, normalizeRequestData, pickRequestValue } from "./adminRequestPresentation.js";
+import { ADMIN_REQUEST_SECTIONS, countAttachmentVehicles, filterCabBookingsByCategory, getAdminRequestCategory, getPackageUnavailableMessage, normalizeRequestData, pickRequestValue, requestStatusClass } from "./adminRequestPresentation.js";
 import "./adminDashboard.css";
 
-const REQUEST_STATUSES = ["New", "Reviewing", "Quoted", "Contacted", "Confirmed", "Rejected", "Completed"];
-const REQUEST_LABELS = { cab_booking: "Cab bookings", tour_quote: "Tour quotes", temple_tour: "Temple tours", cab_attachment: "Cab attachments" };
+const REQUEST_STATUSES = ["New", "Reviewing", "Quoted", "Contacted", "On hold", "Approved", "Cancelled", "Completed", "Confirmed", "Rejected"];
+const REQUEST_LABELS = { cab_booking: "Cab bookings", tour_quote: "Tour package enquiries", temple_tour: "Temple tour requests", cab_attachment: "Cab attachments" };
 const REQUEST_SECTION_TYPES = Object.fromEntries(Object.entries(ADMIN_REQUEST_SECTIONS).map(([type, section]) => [section, type]));
 const REQUEST_SECTIONS = new Set(Object.keys(REQUEST_SECTION_TYPES));
+const CAB_SERVICE_SECTIONS = { "cab-daily": "daily", "cab-outstation-oneway": "oneway", "cab-outstation-roundtrip": "roundtrip", "cab-rentals": "rentals" };
+const CAB_SERVICE_LABELS = { "cab-daily": "Daily rides", "cab-outstation-oneway": "Outstation one-way", "cab-outstation-roundtrip": "Outstation round-trip", "cab-rentals": "Hourly Rental" };
 const localAdminPreview = environment.isDevelopment;
 const SECTION_ITEMS = [
   ["overview", "Overview", "⌂"],
-  ["cab-bookings", "Cab bookings", "↗"],
-  ["enquiries", "Customer enquiries", "◉"],
+  ["cab-bookings", "All cab bookings", "↗"],
+  ["cab-daily", "Daily rides", "⌂"],
+  ["cab-outstation-oneway", "Outstation one-way", "⇢"],
+  ["cab-outstation-roundtrip", "Outstation round-trip", "↩"],
+  ["cab-rentals", "Hourly Rental", "◷"],
+  ["enquiries", "Tour package enquiries", "◉"],
   ["drivers", "Driver registrations", "♙"],
   ["attachments", "Attached cabs / vehicles", "▣"],
   ["temple-tours", "Temple tours", "⌖"],
@@ -213,7 +219,8 @@ export default function DriverAdmin({ pageSettings = {}, bookingCategories = {},
 
   const filteredRequests = useMemo(() => {
     const term = search.trim().toLowerCase();
-    return requests.filter((item) => (!term || `${item.customer_name} ${item.mobile} ${JSON.stringify(item.request_data || {})}`.toLowerCase().includes(term))
+    return requests.filter((item) => (item.request_type === "cab_booking" || item.request_type === "tour_quote" || item.request_type === "temple_tour")
+      && (!term || `${item.customer_name} ${item.mobile} ${JSON.stringify(item.request_data || {})}`.toLowerCase().includes(term))
       && (!status || item.status === status));
   }, [requests, search, status]);
 
@@ -231,20 +238,26 @@ export default function DriverAdmin({ pageSettings = {}, bookingCategories = {},
 
   const selectedDriver = applications.find((item) => item.application_id === selectedId);
   const selectedRequest = requests.find((item) => item.request_id === selectedId);
-  const sectionRequestRows = REQUEST_SECTIONS.has(section)
-    ? filteredRequests.filter((item) => item.request_type === REQUEST_SECTION_TYPES[section])
-    : filteredRequests;
+  const sectionRequestRows = useMemo(() => CAB_SERVICE_SECTIONS[section]
+    ? filterCabBookingsByCategory(filteredRequests, CAB_SERVICE_SECTIONS[section])
+    : REQUEST_SECTIONS.has(section)
+      ? filteredRequests.filter((item) => item.request_type === REQUEST_SECTION_TYPES[section])
+      : [], [filteredRequests, section]);
   const sortedRequestRows = useMemo(() => [...sectionRequestRows].sort((a, b) => {
     const key = requestSort.field;
     const dataA = normalizeRequestData(a.request_data);
     const dataB = normalizeRequestData(b.request_data);
-    const value = (row, data) => key === "reference" ? row.request_id : key === "customer" ? row.customer_name : key === "mobile" ? row.mobile : key === "type" ? row.request_type : key === "pickup" ? pickRequestValue(data, "pickup", "startingLocation", "start", "city") || "" : key === "travelDate" ? pickRequestValue(data, "travelDate", "pickupDate", "date") || "" : key === "quote" ? row.quoted_amount ?? -1 : key === "status" ? row.status : row.created_at;
+    const value = (row, data) => key === "reference" ? row.request_id : key === "customer" ? row.customer_name : key === "mobile" ? row.mobile : key === "type" ? getAdminRequestCategory(row) : key === "pickup" ? pickRequestValue(data, "pickup", "startingLocation", "start", "city") || "" : key === "travelDate" ? pickRequestValue(data, "travelDate", "pickupDate", "date") || "" : key === "quote" ? row.quoted_amount ?? -1 : key === "status" ? row.status : row.created_at;
     const left = value(a, dataA); const right = value(b, dataB);
     const result = typeof left === "number" ? left - right : String(left).localeCompare(String(right), "en", { numeric: true, sensitivity: "base" });
     return requestSort.direction === "asc" ? result : -result;
   }), [sectionRequestRows, requestSort]);
   const newRequests = {
     "cab-bookings": requests.filter((item) => item.request_type === "cab_booking" && item.status === "New").length,
+    "cab-daily": requests.filter((item) => item.request_type === "cab_booking" && item.status === "New" && getAdminRequestCategory(item) === "Daily ride").length,
+    "cab-outstation-oneway": requests.filter((item) => item.request_type === "cab_booking" && item.status === "New" && getAdminRequestCategory(item) === "Outstation · One way").length,
+    "cab-outstation-roundtrip": requests.filter((item) => item.request_type === "cab_booking" && item.status === "New" && getAdminRequestCategory(item) === "Outstation · Return").length,
+    "cab-rentals": requests.filter((item) => item.request_type === "cab_booking" && item.status === "New" && getAdminRequestCategory(item) === "Hourly Rental").length,
     enquiries: requests.filter((item) => item.request_type === "tour_quote" && item.status === "New").length,
   };
   const newDrivers = applications.filter((item) => item.status === "New").length;
@@ -258,11 +271,12 @@ export default function DriverAdmin({ pageSettings = {}, bookingCategories = {},
   if (!authReady) return <main className="admin-page"><div className="admin-loading">Checking administrator access…</div></main>;
   if (!dashboardAccess) return <main className="admin-page"><section className="admin-login"><a className="admin-brand" href="/#home"><span className="admin-brand-mark">C+</span><span><strong>CabConnect</strong><small>CHENNAI · ADMIN</small></span></a><span className="admin-eyebrow">PRIVATE OPERATIONS</span><h1>Your business,<br /><em>in one place.</em></h1><p>Sign in with an authorised administrator account to manage bookings, tour enquiries, drivers and packages.</p><form onSubmit={signIn}><label>Email<input type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} /></label><label>Password<input type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} /></label>{loginError && <p className="admin-error" role="alert">{loginError}</p>}<button className="admin-primary" disabled={loading}>{loading ? "Signing in…" : "Sign in securely"}<span>↗</span></button></form><small className="admin-login-foot">Administrator access is protected by Supabase Auth and database row-level security.</small></section></main>;
 
-  const isRequestSection = REQUEST_SECTIONS.has(section);
+  const isRequestSection = REQUEST_SECTIONS.has(section) || Boolean(CAB_SERVICE_SECTIONS[section]);
   const sectionError = isRequestSection || section === "attachments" ? dataErrors.requests : section === "drivers" ? dataErrors.drivers : section === "packages" ? dataErrors.packages : "";
   const visibleCount = isRequestSection ? sectionRequestRows.length : section === "drivers" ? filteredApplications.length : section === "attachments" ? filteredAttachments.length : section === "packages" ? filteredPackages.length : 0;
   const pageTitle = section === "overview" ? "Good morning." : SECTION_ITEMS.find(([id]) => id === section)?.[1];
-  const pageDescription = section === "overview" ? "Here’s what’s happening across your CabConnect business." : section === "attachments" ? "Review vehicle owner details, fleet information and attachment requests." : isRequestSection ? `Review ${REQUEST_LABELS[REQUEST_SECTION_TYPES[section]].toLowerCase()} with the customer, trip and quote details together.` : section === "drivers" ? "Review, contact and manage driver hiring applications." : section === "reports" ? "Explore summaries calculated from submitted customer and driver records." : section === "pricing" ? "Manage the database-backed rates used by future fare estimates." : section === "settings" ? "Manage local booking availability and review administrator access for this workspace." : "Create, edit and publish the tour catalogue shown on your website.";
+  const requestSectionTitle = CAB_SERVICE_LABELS[section] || REQUEST_LABELS[REQUEST_SECTION_TYPES[section]];
+  const pageDescription = section === "overview" ? "Here’s what’s happening across your CabConnect business." : section === "attachments" ? "Review vehicle owner details, fleet information and attachment requests." : isRequestSection ? `Review ${requestSectionTitle.toLowerCase()} with the customer, trip and quote details together.` : section === "drivers" ? "Review, contact and manage driver hiring applications." : section === "reports" ? "Explore summaries calculated from submitted customer and driver records." : section === "pricing" ? "Manage the database-backed rates used by future fare estimates." : section === "settings" ? "Manage local booking availability and review administrator access for this workspace." : "Create, edit and publish the tour catalogue shown on your website.";
   return <AdminWorkspace section={section} items={SECTION_ITEMS} localPreview={localAdminPreview} accountLabel={accountLabel} newRequests={newRequests} loading={loading} onNavigate={(id) => { setSection(id); setSelectedId(""); setSearch(""); setStatus(""); setPage(1); }} onRefresh={() => void loadAll()} onSignOut={() => void signOut()}>
     <PageMeta title="CabConnect Admin" description="Private CabConnect administration." path="/admin" noIndex />
     <div className="admin-content">
@@ -275,7 +289,7 @@ export default function DriverAdmin({ pageSettings = {}, bookingCategories = {},
 
       {section === "overview" && <>
         <div className="admin-stat-grid">
-          <button type="button" className="admin-stat-card admin-stat-dark" onClick={() => setSection("enquiries")}><span className="admin-stat-top"><small>Customer enquiries</small><i>↗</i></span><strong>{dataErrors.requests ? "—" : requests.filter((item) => item.request_type !== "cab_booking" && item.request_type !== "cab_attachment").length}</strong><span className="admin-stat-foot">{dataErrors.requests ? "Sign in to view private records" : `${newRequests.enquiries} need attention`}</span><span className="admin-stat-icon">↗</span></button>
+          <button type="button" className="admin-stat-card admin-stat-dark" onClick={() => setSection("enquiries")}><span className="admin-stat-top"><small>Tour package enquiries</small><i>↗</i></span><strong>{dataErrors.requests ? "—" : requests.filter((item) => item.request_type === "tour_quote").length}</strong><span className="admin-stat-foot">{dataErrors.requests ? "Sign in to view private records" : `${newRequests.enquiries} need attention`}</span><span className="admin-stat-icon">↗</span></button>
           <button type="button" className="admin-stat-card" onClick={() => setSection("cab-bookings")}><span className="admin-stat-top"><small>Cab bookings</small><i>⌁</i></span><strong>{dataErrors.requests ? "—" : requests.filter((item) => item.request_type === "cab_booking").length}</strong><span className="admin-stat-foot">{dataErrors.requests ? "Sign in to view private records" : `${newRequests["cab-bookings"]} awaiting review`}</span><span className="admin-stat-icon">⌁</span></button>
           <button type="button" className="admin-stat-card" onClick={() => setSection("drivers")}><span className="admin-stat-top"><small>Driver registrations</small><i>♙</i></span><strong>{dataErrors.drivers ? "—" : applications.length}</strong><span className="admin-stat-foot">{dataErrors.drivers ? "Unavailable until sign-in" : `${newDrivers} new applications`}</span><span className="admin-stat-icon">♙</span></button>
           <button type="button" className="admin-stat-card" onClick={() => setSection("attachments")}><span className="admin-stat-top"><small>Attached cabs</small><i>▣</i></span><strong>{dataErrors.requests ? "—" : attachmentRequests.length}</strong><span className="admin-stat-foot">{dataErrors.requests ? "Unavailable" : `${attachedVehicles} vehicle${attachedVehicles === 1 ? "" : "s"} submitted`}</span><span className="admin-stat-icon">▣</span></button>
@@ -323,8 +337,8 @@ export default function DriverAdmin({ pageSettings = {}, bookingCategories = {},
           <span className="admin-result-count">{visibleCount} result{visibleCount === 1 ? "" : "s"}</span>
         </div>
         {section === "packages" ? <PackagesTable packages={filteredPackages} error={dataErrors.packages} onToggle={(item) => void updateRecord("tour_packages", "id", item.id, { is_published: !item.is_published }, setPackages, packages)} onEdit={(item) => setPackageEditor(item)} onCreate={() => setPackageEditor(newPackageDraft())} onDelete={async (item) => { if (!window.confirm(`Permanently delete ${item.name}? This cannot be undone.`)) return; try { await deleteTourPackage(item.id); setPackages((rows) => rows.filter((row) => row.id !== item.id)); } catch (cause) { setError(cause.message || "Could not delete this tour package."); } }} /> : <div className={`admin-record-layout ${isRequestSection ? "is-wide" : ""}`}>
-          <section className="admin-panel admin-record-list"><div className="admin-record-list-head"><strong>{isRequestSection ? REQUEST_LABELS[REQUEST_SECTION_TYPES[section]] : section === "drivers" ? "Driver applicants" : "Vehicle attachment requests"}</strong><span>Newest first · {visibleCount} records</span></div>
-            {sectionError ? <EmptyState title="Records unavailable" detail={sectionError} /> : isRequestSection ? <AdminRequestTable rows={sortedRequestRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)} count={visibleCount} page={page} pageSize={PAGE_SIZE} selectedId={selectedId} onSelect={setSelectedId} sort={requestSort} onSort={(field) => setRequestSort((current) => ({ field, direction: current.field === field && current.direction === "asc" ? "desc" : "asc" }))} attachmentMode={section === "attachments"} /> : (section === "drivers" ? filteredApplications : filteredAttachments).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => section === "drivers" ? <button type="button" className={`admin-record-row ${selectedId === item.application_id ? "selected" : ""}`} key={item.application_id} onClick={() => setSelectedId(item.application_id)}><span className="admin-record-avatar driver">{item.full_name.slice(0, 1).toUpperCase()}</span><span className="admin-record-main"><strong>{item.full_name}</strong><small>{item.city_area} · {item.experience_years} years driving</small></span><span className={`admin-status status-${item.status.toLowerCase()}`}>{item.status}</span><time>{prettyDate(item.created_at)}</time></button> : <button type="button" className={`admin-record-row ${selectedId === item.request_id ? "selected" : ""}`} key={item.request_id} onClick={() => setSelectedId(item.request_id)}><span className="admin-record-avatar request">{item.customer_name.slice(0, 1).toUpperCase()}</span><span className="admin-record-main"><strong>{item.customer_name}</strong><small>{requestTitle(item.request_type)} · {item.mobile}</small></span><span className={`admin-status status-${item.status.toLowerCase()}`}>{item.status}</span><time>{prettyDate(item.created_at)}</time></button>)}
+          <section className="admin-panel admin-record-list"><div className="admin-record-list-head"><strong>{isRequestSection ? requestSectionTitle : section === "drivers" ? "Driver applicants" : "Vehicle attachment requests"}</strong><span>Newest first · {visibleCount} records</span></div>
+            {sectionError ? <EmptyState title="Records unavailable" detail={sectionError} /> : isRequestSection ? <AdminRequestTable rows={sortedRequestRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)} count={visibleCount} page={page} pageSize={PAGE_SIZE} selectedId={selectedId} onSelect={setSelectedId} sort={requestSort} onSort={(field) => setRequestSort((current) => ({ field, direction: current.field === field && current.direction === "asc" ? "desc" : "asc" }))} attachmentMode={section === "attachments"} /> : (section === "drivers" ? filteredApplications : filteredAttachments).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((item) => section === "drivers" ? <button type="button" className={`admin-record-row ${selectedId === item.application_id ? "selected" : ""}`} key={item.application_id} onClick={() => setSelectedId(item.application_id)}><span className="admin-record-avatar driver">{item.full_name.slice(0, 1).toUpperCase()}</span><span className="admin-record-main"><strong>{item.full_name}</strong><small>{item.city_area} · {item.experience_years} years driving</small></span><span className={`admin-status status-${requestStatusClass(item.status)}`}>{item.status}</span><time>{prettyDate(item.created_at)}</time></button> : <button type="button" className={`admin-record-row ${selectedId === item.request_id ? "selected" : ""}`} key={item.request_id} onClick={() => setSelectedId(item.request_id)}><span className="admin-record-avatar request">{item.customer_name.slice(0, 1).toUpperCase()}</span><span className="admin-record-main"><strong>{item.customer_name}</strong><small>{requestTitle(item.request_type)} · {item.mobile}</small></span><span className={`admin-status status-${requestStatusClass(item.status)}`}>{item.status}</span><time>{prettyDate(item.created_at)}</time></button>)}
             {!isRequestSection && !sectionError && !loading && visibleCount === 0 && <EmptyState title="No records match" detail="Try changing the search or filters." />}
             <Pagination page={page} pageSize={PAGE_SIZE} count={visibleCount} onChange={setPage} />
           </section>
@@ -350,7 +364,8 @@ function PackagesTable({ packages, error, onToggle, onEdit, onCreate, onDelete }
   const [currentPage, setCurrentPage] = useState(1);
   const page = Math.min(currentPage, Math.max(1, Math.ceil(packages.length / PAGE_SIZE)));
   const shown = packages.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  return <section className="admin-panel admin-package-panel"><div className="admin-package-head"><div><span className="admin-eyebrow">WEBSITE CONTENT</span><h2>Tour catalogue</h2><p>Published packages appear on the public Tour Packages page.</p></div><div className="admin-package-actions"><span className="admin-count-chip">{packages.length} packages</span><button className="admin-primary admin-create-package" type="button" onClick={onCreate} disabled={Boolean(error)}>Add package <span>＋</span></button></div></div>{error ? <EmptyState title="Tour catalogue is not connected" detail="Apply the site-data migration to create the tour_packages table before managing packages." /> : <><div className="admin-package-list">{shown.map((item) => <div className="admin-package-row" key={item.id}><span className="admin-package-icon">✦</span><span className="admin-package-copy"><strong>{item.name}</strong><small>{item.state} · {item.slug}</small></span><span className={`admin-published ${item.is_published ? "on" : "off"}`}><i />{item.is_published ? "Published" : "Draft"}</span><button type="button" className="admin-package-toggle" onClick={() => onToggle(item)}>{item.is_published ? "Unpublish" : "Publish"}</button><button type="button" className="admin-package-toggle" onClick={() => onEdit(item)}>Edit</button><button type="button" className="admin-package-toggle admin-delete-package" onClick={() => onDelete(item)}>Delete</button></div>)}{!packages.length && <EmptyState title="No tour packages found" detail="Add a package to start building the website catalogue." />}</div><Pagination page={page} pageSize={PAGE_SIZE} count={packages.length} onChange={setCurrentPage} /></>}</section>;
+  const unavailable = error ? getPackageUnavailableMessage(error) : null;
+  return <section className="admin-panel admin-package-panel"><div className="admin-package-head"><div><span className="admin-eyebrow">WEBSITE CONTENT</span><h2>Tour catalogue</h2><p>Published packages appear on the public Tour Packages page.</p></div><div className="admin-package-actions"><span className="admin-count-chip">{packages.length} packages</span><button className="admin-primary admin-create-package" type="button" onClick={onCreate} disabled={Boolean(error)}>Add package <span>＋</span></button></div></div>{error ? <EmptyState title={unavailable.title} detail={unavailable.detail} /> : <><div className="admin-package-list">{shown.map((item) => <div className="admin-package-row" key={item.id}><span className="admin-package-icon">✦</span><span className="admin-package-copy"><strong>{item.name}</strong><small>{item.state} · {item.slug}</small></span><span className={`admin-published ${item.is_published ? "on" : "off"}`}><i />{item.is_published ? "Published" : "Draft"}</span><button type="button" className="admin-package-toggle" onClick={() => onToggle(item)}>{item.is_published ? "Unpublish" : "Publish"}</button><button type="button" className="admin-package-toggle" onClick={() => onEdit(item)}>Edit</button><button type="button" className="admin-package-toggle admin-delete-package" onClick={() => onDelete(item)}>Delete</button></div>)}{!packages.length && <EmptyState title="No tour packages found" detail="Add a package to start building the website catalogue." />}</div><Pagination page={page} pageSize={PAGE_SIZE} count={packages.length} onChange={setCurrentPage} /></>}</section>;
 }
 
 function PackageEditor({ value, busy, onCancel, onSave }) {

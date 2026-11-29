@@ -1,12 +1,124 @@
 import { useEffect, useState } from "react";
 import { fetchQuoteAuditHistory } from "../../services/farePricingService";
 import { asRequestObject, flattenRequestDetails, getRequestVehicles, normalizeRequestData, pickRequestValue } from "./adminRequestPresentation.js";
+import { createAttachmentWhatsAppUrl } from "./adminAttachmentWhatsApp.js";
 
 const money = (value) => Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value)) : "—";
 const asObject = asRequestObject;
 const pick = pickRequestValue;
 const readable = (value) => Array.isArray(value) ? value.map((item) => item && typeof item === "object" ? pick(asObject(item), "name", "label", "title") || JSON.stringify(item) : item).join(", ") : typeof value === "object" && value !== null ? JSON.stringify(value) : String(value);
 const attachmentDocumentLabels = [["rc", "RC"], ["insurance", "Insurance"], ["permit", "Commercial permit"], ["fitness", "Fitness certificate"], ["puc", "Pollution certificate"]];
+const QUOTE_BREAKDOWN_MARKER = /\n?<!--cabconnect-quote-breakdown:([^>]+)-->/;
+const QUOTE_AMOUNT_KEYS = ["baseFare", "tolls", "driverAllowance", "interstatePermit"];
+const REQUEST_STATUSES = ["New", "Reviewing", "Quoted", "Contacted", "On hold", "Approved", "Cancelled", "Completed", "Confirmed", "Rejected"];
+
+function statusGuidance(status) {
+  if (status === "Approved" || status === "Confirmed") return { title: "Ready to confirm", message: "Save this status, then open the confirmation in WhatsApp and send it to the customer.", action: "Open confirmation in WhatsApp ↗", tone: "approved" };
+  if (status === "On hold") return { title: "Customer update: on hold", message: "Save this status to prepare a WhatsApp update explaining the booking is on hold.", action: "Open hold update in WhatsApp ↗", tone: "hold" };
+  if (status === "Cancelled") return { title: "Customer update: cancelled", message: "Save this status to prepare a WhatsApp cancellation message.", action: "Open cancellation in WhatsApp ↗", tone: "cancelled" };
+  if (status === "Completed") return { title: "Trip completed", message: "Save this status to prepare a thank-you message with the booking reference.", action: "Open completion message in WhatsApp ↗", tone: "completed" };
+  if (status === "Rejected") return { title: "Request declined", message: "This older status does not create a customer message. Choose Cancelled to prepare a cancellation update.", action: "", tone: "cancelled" };
+  return { title: "Quote message", message: "Save the final quote to prepare the WhatsApp message for the customer.", action: "Open quote in WhatsApp ↗", tone: "quote" };
+}
+
+function initialQuoteBreakdown(request, estimate) {
+  const storedNotes = String(request.quote_notes || "");
+  const marker = storedNotes.match(QUOTE_BREAKDOWN_MARKER);
+  if (marker) {
+    try {
+      const saved = JSON.parse(decodeURIComponent(marker[1]));
+      if (QUOTE_AMOUNT_KEYS.every((key) => Number.isFinite(Number(saved[key])))) {
+        return { ...Object.fromEntries(QUOTE_AMOUNT_KEYS.map((key) => [key, Number(saved[key])])), vehicleDetails: String(saved.vehicleDetails || "") };
+      }
+    } catch { /* Fall back to the saved total or estimate if an older marker is malformed. */ }
+  }
+  if (request.quoted_amount != null) return { baseFare: Number(request.quoted_amount), tolls: 0, driverAllowance: 0, interstatePermit: 0, vehicleDetails: "" };
+  const total = Number(estimate.total) || 0;
+  const tolls = Number(estimate.tolls) || 0;
+  const driverAllowance = Number(estimate.driverAllowance) || 0;
+  return { baseFare: Math.max(0, total - tolls - driverAllowance), tolls, driverAllowance, interstatePermit: 0, vehicleDetails: "" };
+}
+
+function customerNoteFromStored(value) {
+  return String(value || "").replace(QUOTE_BREAKDOWN_MARKER, "").trim();
+}
+
+function quoteNotesWithBreakdown(note, breakdown) {
+  const marker = `<!--cabconnect-quote-breakdown:${encodeURIComponent(JSON.stringify(breakdown))}-->`;
+  return `${String(note || "").trim()}\n\n${marker}`.trim();
+}
+
+function createQuoteWhatsAppUrl(request, data, breakdown, total, customerNote, status) {
+  const digits = String(request.mobile || "").replace(/\D/g, "");
+  if (!digits || !Number.isFinite(total)) return "";
+  const phone = digits.length === 10 ? `91${digits}` : digits;
+  const amount = (value) => money(Number(value) || 0);
+  const estimate = asObject(pick(data, "estimatedFare", "estimate", "fare"));
+  const service = pick(data, "serviceName", "service_name", "service", "requestType")
+    || (request.request_type === "temple_tour" ? "Temple tour" : request.request_type === "tour_quote" ? "Tour package" : "CabConnect ride");
+  const vehicle = pick(data, "vehicleLabel", "vehicle_label", "vehicleCategory", "vehicle_category", "vehicle", "vehicleId", "vehicle_id") || "As requested";
+  const temples = Array.isArray(data.temples)
+    ? data.temples.map((temple) => typeof temple === "string" ? temple : pick(asObject(temple), "name", "title")).filter(Boolean)
+    : [];
+  const approved = status === "Approved" || status === "Confirmed";
+  const onHold = status === "On hold";
+  const cancelled = status === "Cancelled";
+  const completed = status === "Completed";
+  const includeFare = !onHold && !cancelled && !completed;
+  const customerName = String(request.customer_name || "").trim() || "there";
+  const bookingReference = String(request.request_id || "").slice(0, 8).toUpperCase();
+  const rentalPackage = pick(data, "rentalPackage", "rental_package") || (pick(data, "hours") ? `${pick(data, "hours")} hours${pick(data, "includedKm", "included_km") ? ` · ${pick(data, "includedKm", "included_km")} km` : ""}` : "");
+  const roadDistanceKm = pick(estimate, "roadDistanceKm", "distanceKm", "routeDistanceKm") ?? pick(data, "routeDistanceKm", "route_distance_km");
+  const billedDistanceKm = pick(estimate, "billedDistanceKm", "billed_distance_km");
+  const tripType = pick(data, "tripType", "trip_type");
+  const isCabBooking = request.request_type === "cab_booking";
+  const lines = [
+    approved
+      ? `Hello ${customerName}, thank you for approving your CabConnect quotation. Your booking is confirmed.`
+      : onHold
+        ? `Hello ${customerName}, a quick update from CabConnect: your booking is on hold while we review availability. We’ll update you as soon as we can.`
+        : cancelled
+          ? `Hello ${customerName}, your CabConnect booking has been cancelled. Reply here if you need help or would like us to check another date.`
+          : completed
+            ? `Hello ${customerName}, thank you for travelling with CabConnect. Your booking is marked complete.`
+            : `Hello ${customerName}, your CabConnect quotation is ready.`,
+    "",
+    `Booking reference: ${bookingReference}`,
+    `Service: ${service}`,
+    `Pickup: ${pick(data, "pickup", "startingLocation", "start") || "—"}`,
+    ...(pick(data, "destination", "dropoff") ? [`Destination: ${pick(data, "destination", "dropoff")}`] : []),
+    ...(temples.length ? [`Temples: ${temples.join(" → ")}`] : []),
+    `Travel date: ${pick(data, "travelDate", "pickupDate", "date") || "—"}${pick(data, "pickupTime", "time") ? ` at ${pick(data, "pickupTime", "time")}` : ""}`,
+    ...(pick(data, "returnDate", "returnTravelDate") ? [`Return date: ${pick(data, "returnDate", "returnTravelDate")}`] : []),
+    ...(tripType ? [`Trip type: ${tripType}`] : []),
+    `Vehicle: ${breakdown.vehicleDetails.trim() || `${vehicle}${pick(data, "passengers") ? ` · ${pick(data, "passengers")} passengers` : ""}`}`,
+    ...(rentalPackage ? [`Rental package: ${rentalPackage}`] : []),
+    ...(pick(data, "tripDays", "trip_days", "days") ? [`Trip duration: ${pick(data, "tripDays", "trip_days", "days")} day(s)`] : []),
+    ...(roadDistanceKm != null ? [`Estimated road distance: ${Number(roadDistanceKm).toLocaleString("en-IN")} km`] : []),
+    ...(billedDistanceKm != null && Number(billedDistanceKm) !== Number(roadDistanceKm) ? [`Billable distance: ${Number(billedDistanceKm).toLocaleString("en-IN")} km`] : []),
+    ...(includeFare ? [
+      "",
+      "Fare breakdown:",
+      ...(isCabBooking ? [
+        `Base fare: ${amount(breakdown.baseFare)}`,
+        ...(Number(breakdown.tolls) > 0 ? [`FASTag tolls: ${amount(breakdown.tolls)}`] : []),
+        ...(Number(breakdown.driverAllowance) > 0 ? [`Driver allowance: ${amount(breakdown.driverAllowance)}`] : []),
+        ...(Number(breakdown.interstatePermit) > 0 ? [`Interstate permits: ${amount(breakdown.interstatePermit)}`] : []),
+      ] : [
+        ...(pick(estimate, "distanceCharge", "distance_charge") != null ? [`Distance fare: ${amount(Number(pick(estimate, "distanceCharge", "distance_charge")))}`] : []),
+        ...(pick(estimate, "driverAllowance", "driver_allowance") > 0 ? [`Driver allowance: ${amount(Number(pick(estimate, "driverAllowance", "driver_allowance")))}`] : []),
+        ...(pick(estimate, "tolls", "tollAmount", "toll_amount") > 0 ? [`Estimated FASTag tolls: ${amount(Number(pick(estimate, "tolls", "tollAmount", "toll_amount")))}`] : []),
+      ]),
+      `Final quotation: ${amount(total)}`,
+      ...(customerNote.trim() ? ["", customerNote.trim()] : []),
+    ] : []),
+    ...(approved ? ["", "Please keep this booking reference for your trip. Our team will contact you before pickup if any details need to be confirmed."] : []),
+    ...(onHold ? ["", "We’ll contact you again once availability is checked. Thank you for your patience."] : []),
+    ...(completed ? ["", "We appreciate your business and hope to welcome you again."] : []),
+    ...(!approved && !onHold && !cancelled && !completed ? ["", "Please reply if you would like to proceed. The booking is confirmed only after our team confirms availability."] : []),
+  ];
+  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
 
 function isAssigned(value) {
   return value === true || ["yes", "true", "assigned"].includes(String(value || "").toLowerCase());
@@ -28,11 +140,13 @@ export default function AdminRequestDetail({ request, onClose, onSave, onDelete 
   const rawData = asObject(request.request_data);
   const data = normalizeRequestData(rawData);
   const isAttachment = request.request_type === "cab_attachment";
+  const isCabBooking = request.request_type === "cab_booking";
   const vehicles = getRequestVehicles(data);
   const estimate = asObject(pick(data, "estimatedFare", "estimate", "fare"));
+  const [breakdown, setBreakdown] = useState(() => initialQuoteBreakdown(request, estimate));
   const [status, setStatus] = useState(request.status);
   const [quote, setQuote] = useState(request.quoted_amount == null ? "" : String(request.quoted_amount));
-  const [quoteNotes, setQuoteNotes] = useState(request.quote_notes || "");
+  const [quoteNotes, setQuoteNotes] = useState(() => customerNoteFromStored(request.quote_notes));
   const [adminNotes, setAdminNotes] = useState(request.admin_notes || "");
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -49,17 +163,31 @@ export default function AdminRequestDetail({ request, onClose, onSave, onDelete 
     return () => { active = false; };
   }, [isAttachment, request.request_id, request.updated_at]);
 
-  const numericQuote = quote === "" ? null : Number(quote);
-  const quoteInvalid = quote !== "" && (!Number.isFinite(numericQuote) || numericQuote < 0 || numericQuote > 9999999999.99);
+  const numericQuote = isCabBooking
+    ? Math.round(QUOTE_AMOUNT_KEYS.reduce((sum, key) => sum + (Number(breakdown[key]) || 0), 0) * 100) / 100
+    : quote === "" ? null : Number(quote);
+  const quoteInvalid = isCabBooking
+    ? QUOTE_AMOUNT_KEYS.some((key) => breakdown[key] === "" || !Number.isFinite(Number(breakdown[key])) || Number(breakdown[key]) < 0 || Number(breakdown[key]) > 9999999999.99) || numericQuote <= 0 || numericQuote > 9999999999.99
+    : quote !== "" && (!Number.isFinite(numericQuote) || numericQuote < 0 || numericQuote > 9999999999.99);
   const previousQuote = request.quoted_amount == null ? null : Number(request.quoted_amount);
   const difference = numericQuote === null || quoteInvalid ? null : numericQuote - (previousQuote ?? 0);
+  const storedQuoteNotes = isCabBooking ? quoteNotesWithBreakdown(quoteNotes, breakdown) : quoteNotes;
+  const bookingStatus = statusGuidance(status);
+  const isStatusMessage = ["On hold", "Cancelled", "Completed"].includes(status);
   const hasChanges = status !== request.status || adminNotes !== (request.admin_notes || "")
-    || (!isAttachment && (quote !== (request.quoted_amount == null ? "" : String(request.quoted_amount)) || quoteNotes !== (request.quote_notes || "")));
+    || (!isCabBooking && (numericQuote !== previousQuote || storedQuoteNotes !== (request.quote_notes || "")));
+  const whatsappDraftUrl = !hasChanges
+    ? isAttachment
+      ? createAttachmentWhatsAppUrl({ request, data, status, quote: numericQuote, customerNote: quoteNotes })
+      : status !== "Rejected" && (isStatusMessage || (!quoteInvalid && numericQuote !== null))
+        ? createQuoteWhatsAppUrl(request, data, breakdown, numericQuote, quoteNotes, status)
+        : ""
+    : "";
   const owner = asObject(pick(data, "owner", "contact"));
 
   const customerRows = [
-    ["Name", request.customer_name], ["Mobile", request.mobile], ["Email", pick(data, "email", "customerEmail")],
-    ["Booking reference", request.request_id], ["Created", dateTime(request.created_at)],
+    ["Booking reference", String(request.request_id || "").slice(0, 8).toUpperCase()], ["Email", pick(data, "email", "customerEmail")],
+    ["Created", dateTime(request.created_at)],
     ["Contact consent", request.contact_consent ? "Granted" : "Not recorded"],
   ];
   const attachmentOwnerRows = [
@@ -91,7 +219,7 @@ export default function AdminRequestDetail({ request, onClose, onSave, onDelete 
     "destination", "dropoff", "destinationaddress", "destination_address", "traveldate",
     "pickupdate", "pickup_date", "date", "pickuptime", "pickup_time", "time", "returndate",
     "return_date", "returntraveldate", "return_travel_date", "passengers", "travellers",
-    "tripdays", "trip_days", "days", "hours", "vehiclelabel", "vehicle_label", "vehicleid",
+    "tripdays", "trip_days", "days", "hours", "includedkm", "included_km", "rentalpackage", "rental_package", "vehiclelabel", "vehicle_label", "vehicleid",
     "vehicle_id", "vehiclecategory", "vehicle_category", "vehicle", "notes",
     "additionalinformation", "additional_information", "message", "estimatedfare",
     "estimated_fare", "estimate", "fare", "tollamount", "toll_amount", "tolls",
@@ -112,34 +240,39 @@ export default function AdminRequestDetail({ request, onClose, onSave, onDelete 
     ["Return date", pick(data, "returnDate", "returnTravelDate")], ["Passengers", pick(data, "passengers", "travellers")],
     ["Temples / stops", Array.isArray(data.temples) ? data.temples.map((temple) => typeof temple === "string" ? temple : pick(asObject(temple), "name", "title")).filter(Boolean).join(", ") : undefined],
     ["Vehicle", typeof data.vehicle === "object" && data.vehicle !== null ? pick(asObject(data.vehicle), "label", "name", "model", "id") : pick(data, "vehicleLabel", "vehicle", "vehicleCategory", "vehicleId")],
-    ["Vehicle capacity", pick(asObject(data.vehicle), "passengers", "capacity")],
-    ["Vehicle identifier", pick(asObject(data.vehicle), "id", "vehicleId", "vehicle_id")],
+    ["Vehicle capacity", pick(asObject(data.vehicle), "passengers", "capacity") || data.vehiclePassengers],
+    ["Vehicle identifier", pick(asObject(data.vehicle), "id", "vehicleId", "vehicle_id") || data.vehicleId],
     ["Distance", pick(estimate, "distanceKm", "roadDistanceKm") !== undefined ? `${pick(estimate, "distanceKm", "roadDistanceKm")} km` : undefined],
     ["Billed distance", estimate.billedDistanceKm !== undefined ? `${estimate.billedDistanceKm} km` : undefined],
     ["Route distance", pick(data, "routeDistanceKm", "route_distance_km") !== undefined ? `${pick(data, "routeDistanceKm", "route_distance_km")} km` : undefined],
     ["Duration", pick(data, "tripDays", "trip_days", "days", "hours") !== undefined ? `${pick(data, "tripDays", "trip_days", "days", "hours")} ${data.hours !== undefined ? "hours" : "days"}` : undefined],
+    ["Rental package", pick(data, "rentalPackage", "rental_package") || (pick(data, "includedKm", "included_km") !== undefined && data.hours !== undefined ? `${data.hours} hrs · ${pick(data, "includedKm", "included_km")} km` : undefined)],
+    ["Included distance", (pick(data, "includedKm", "included_km") ?? pick(estimate, "includedKm", "included_km")) !== undefined ? `${pick(data, "includedKm", "included_km") ?? pick(estimate, "includedKm", "included_km")} km` : undefined],
     ["Trip requirement", pick(data, "tripType", "trip_type")],
     ["Customer notes", pick(data, "notes", "additionalInformation", "message")],
   ];
   const financialRows = [
     ["Estimated total", estimate.total], ["Distance charge", estimate.distanceCharge], ["Hourly / day charge", pick(estimate, "hourlyCharge", "dayCharge")],
     ["Driver allowance", estimate.driverAllowance], ["Minimum adjustment", estimate.minimumAdjustment],
-    ["Tolls", pick(data, "tollAmount", "tolls")], ["Parking", pick(data, "parkingAmount", "parking")],
+    ["Tolls", pick(estimate, "tolls", "tollAmount") ?? pick(data, "tollAmount", "tolls")], ["Parking", pick(data, "parkingAmount", "parking")],
     ["Discount", pick(data, "discountAmount", "discount")], ["Tax", pick(data, "taxAmount", "tax")],
     ["Final quoted amount", request.quoted_amount], ["Amount paid", pick(data, "amountPaid", "paidAmount")], ["Outstanding balance", pick(data, "outstandingBalance", "balance")],
   ].map(([label, value]) => [label, value === undefined || value === null || value === "" ? undefined : money(value)]);
-  const estimateExtraRows = flattenRequestDetails(estimate, new Set(["total", "distancekm", "road_distance_km", "billeddistancekm", "billed_distance_km", "distancecharge", "distance_charge", "hourlycharge", "hourly_charge", "daycharge", "day_charge", "driverallowance", "driver_allowance", "minimumadjustment", "minimum_adjustment"]));
+  const estimateExtraRows = flattenRequestDetails(estimate, new Set(["total", "tolls", "tollamount", "toll_amount", "distancekm", "road_distance_km", "billeddistancekm", "billed_distance_km", "packagehours", "package_hours", "includedkm", "included_km", "distancecharge", "distance_charge", "hourlycharge", "hourly_charge", "daycharge", "day_charge", "driverallowance", "driver_allowance", "minimumadjustment", "minimum_adjustment"]));
+  const statusOptions = isCabBooking
+    ? [...REQUEST_STATUSES.filter((item) => item !== "Confirmed" && item !== "Rejected"), ...(status === "Confirmed" ? ["Confirmed"] : []), ...(status === "Rejected" ? ["Rejected"] : [])]
+    : REQUEST_STATUSES;
 
   async function save(event) {
     event.preventDefault();
     setError(""); setMessage("");
-    if (!isAttachment && quoteInvalid) { setError("Enter a quotation amount from ₹0 to ₹9,999,999,999.99."); return; }
+    if (quoteInvalid) { setError(isCabBooking ? "Enter a positive amount for the fare breakdown (up to ₹9,999,999,999.99)." : "Enter a quotation amount from ₹0 to ₹9,999,999,999.99."); return; }
     setSaving(true);
     try {
       await onSave(isAttachment
-        ? { status, admin_notes: adminNotes }
-        : { status, quoted_amount: numericQuote, quote_notes: quoteNotes, admin_notes: adminNotes });
-      setMessage(isAttachment ? "Attachment enquiry changes saved." : "Booking changes saved.");
+        ? { status, quoted_amount: numericQuote, quote_notes: quoteNotes, admin_notes: adminNotes }
+        : { status, quoted_amount: numericQuote, quote_notes: storedQuoteNotes, admin_notes: adminNotes });
+      setMessage(isAttachment ? "Attachment enquiry changes saved. Open the WhatsApp draft and press Send yourself." : isCabBooking ? status === "Approved" || status === "Confirmed" ? "Status saved. Open the confirmation in WhatsApp and press Send." : status === "On hold" ? "Status saved. Open the on-hold update in WhatsApp and press Send." : status === "Cancelled" ? "Status saved. Open the cancellation message in WhatsApp and press Send." : status === "Completed" ? "Status saved. Open the thank-you message in WhatsApp and press Send." : "Final quote saved. Open the WhatsApp draft and press Send to message the customer." : "Booking changes saved.");
     } catch (cause) { setError(cause.message || "Could not save booking changes."); }
     finally { setSaving(false); }
   }
@@ -187,15 +320,34 @@ export default function AdminRequestDetail({ request, onClose, onSave, onDelete 
       </>}
     <form className="admin-quote-form" onSubmit={save}>
       <section className="admin-detail-section"><h3>{isAttachment ? "Enquiry status & notes" : "Quotation & status"}</h3>
-        <label className="admin-edit-field">{isAttachment ? "Enquiry status" : "Booking status"}<select value={status} onChange={(event) => setStatus(event.target.value)}>{["New", "Reviewing", "Quoted", "Contacted", "Confirmed", "Rejected", "Completed"].map((value) => <option key={value}>{value}</option>)}</select></label>
-        {!isAttachment && <>
+        <label className="admin-edit-field">{isAttachment ? "Enquiry status" : "Booking status"}<select value={status} onChange={(event) => setStatus(event.target.value)}>{statusOptions.map((value) => <option key={value} value={value}>{value === "Confirmed" && isCabBooking ? "Confirmed · existing status" : value}</option>)}</select></label>
+        {isCabBooking && <div className={`admin-booking-status-card status-tone-${bookingStatus.tone}`} role="status"><span className="admin-booking-status-icon" aria-hidden="true">{status === "Approved" || status === "Confirmed" ? "✓" : status === "On hold" ? "Ⅱ" : status === "Cancelled" || status === "Rejected" ? "×" : status === "Completed" ? "★" : "↗"}</span><div><strong>{bookingStatus.title}</strong><p>{bookingStatus.message}</p></div></div>}
+        {isAttachment && <div className="admin-quote-breakdown">
+          <p>Add an optional quotation and customer-facing note. Save first, then open the WhatsApp draft and send it yourself.</p>
           <label className="admin-edit-field">Final quotation (₹)<input type="number" inputMode="decimal" min="0" max="9999999999.99" step="0.01" value={quote} onChange={(event) => setQuote(event.target.value)} placeholder="Leave blank if not quoted" /></label>
           <div className="admin-quote-preview"><div><span>Previous amount</span><strong>{previousQuote == null ? "Not quoted" : money(previousQuote)}</strong></div><div><span>Revised amount</span><strong>{numericQuote == null || quoteInvalid ? "—" : money(numericQuote)}</strong></div><div><span>Difference</span><strong>{difference == null ? "—" : `${difference > 0 ? "+" : ""}${money(difference)}`}</strong></div></div>
-          <label className="admin-edit-field">Customer-facing quote notes<textarea rows="3" maxLength="5000" value={quoteNotes} onChange={(event) => setQuoteNotes(event.target.value)} /></label>
+          <label className="admin-edit-field">Customer-facing quote notes<textarea rows="2" maxLength="5000" value={quoteNotes} onChange={(event) => setQuoteNotes(event.target.value)} placeholder="Optional note included with the WhatsApp update" /></label>
+        </div>}
+        {!isAttachment && <>
+          {isCabBooking ? <div className="admin-quote-breakdown">
+            <p>Review the estimated base fare and add any actual trip costs. The total is saved as the final quotation.</p>
+            {[["baseFare", "Base fare"], ["tolls", "FASTag tolls"], ["driverAllowance", "Driver allowance"], ["interstatePermit", "Interstate permits"]].map(([key, label]) => <label className="admin-edit-field" key={key}>{label} (₹)<input type="number" inputMode="decimal" min="0" max="9999999999.99" step="0.01" value={breakdown[key]} onChange={(event) => setBreakdown((current) => ({ ...current, [key]: event.target.value === "" ? "" : Number(event.target.value) }))} /></label>)}
+            <label className="admin-edit-field">Assigned vehicle details (optional)<input type="text" maxLength="200" value={breakdown.vehicleDetails} onChange={(event) => setBreakdown((current) => ({ ...current, vehicleDetails: event.target.value }))} placeholder="Make / model / registration" /></label>
+            <div className="admin-quote-total"><span>Final quotation</span><strong>{quoteInvalid ? "Check amounts" : money(numericQuote)}</strong></div>
+          </div> : <label className="admin-edit-field">Final quotation (₹)<input type="number" inputMode="decimal" min="0" max="9999999999.99" step="0.01" value={quote} onChange={(event) => setQuote(event.target.value)} placeholder="Leave blank if not quoted" /></label>}
+          <div className="admin-quote-preview"><div><span>Previous amount</span><strong>{previousQuote == null ? "Not quoted" : money(previousQuote)}</strong></div><div><span>Revised amount</span><strong>{numericQuote == null || quoteInvalid ? "—" : money(numericQuote)}</strong></div><div><span>Difference</span><strong>{difference == null ? "—" : `${difference > 0 ? "+" : ""}${money(difference)}`}</strong></div></div>
+          <label className="admin-edit-field">Customer-facing quote notes<textarea rows="2" maxLength="5000" value={quoteNotes} onChange={(event) => setQuoteNotes(event.target.value)} placeholder="Optional note included with the WhatsApp quote" /></label>
+          {isCabBooking && <p className="admin-quote-whatsapp-hint">Save the status first. Then open the matching WhatsApp draft and press Send yourself.</p>}
         </>}
-        <label className="admin-edit-field">Internal admin notes<textarea rows="3" maxLength="5000" value={adminNotes} onChange={(event) => setAdminNotes(event.target.value)} /></label>
+        <label className="admin-edit-field">Internal admin notes<textarea rows="2" maxLength="5000" value={adminNotes} onChange={(event) => setAdminNotes(event.target.value)} placeholder="Private note for your team" /></label>
         {error && <p className="admin-error" role="alert">{error}</p>}{message && <p className="admin-feedback" role="status">{message}</p>}
-        <div className="admin-detail-actions"><button className="admin-primary admin-save-quote" type="submit" disabled={saving || !hasChanges || (!isAttachment && quoteInvalid)}>{saving ? "Saving…" : isAttachment ? "Save enquiry changes" : "Save booking changes"}</button></div>
+        <div className="admin-save-panel">
+          <div className={`admin-save-state${hasChanges ? " has-changes" : ""}`}>
+            <strong>{hasChanges ? "Changes to save" : "All changes saved"}</strong>
+            <span>{!hasChanges ? "Your latest edits are stored." : quoteInvalid ? "Enter a valid quotation amount before saving." : "Save before opening the WhatsApp message."}</span>
+          </div>
+          <button className="admin-primary admin-save-quote" type="submit" disabled={saving || !hasChanges || (!isAttachment && quoteInvalid)}>{saving ? "Saving…" : !hasChanges ? "Saved" : isAttachment ? "Save enquiry changes" : "Save booking changes"}</button>
+        </div>
       </section>
     </form>
     {request.request_type === "cab_booking" && onDelete && <div className="admin-detail-actions">
@@ -203,6 +355,6 @@ export default function AdminRequestDetail({ request, onClose, onSave, onDelete 
       <button className="admin-secondary admin-delete-package" type="button" disabled={deleting || saving} onClick={() => void removeCabBooking()}>{deleting ? "Deleting…" : "Delete booking permanently"}</button>
     </div>}
     {!isAttachment && <section className="admin-detail-section"><h3>Quotation history</h3>{historyError ? <p className="admin-detail-empty">{historyError}</p> : history.length ? <div className="admin-audit-list">{history.map((entry) => <div className="admin-audit-row" key={entry.audit_id}><div><strong>{entry.previous_amount == null ? "Not quoted" : money(entry.previous_amount)} → {entry.revised_amount == null ? "Quote cleared" : money(entry.revised_amount)}</strong><small>{dateTime(entry.created_at)}</small></div><small>{entry.admin_user_id ? `Admin ${entry.admin_user_id.slice(0, 8)}` : "Admin identity unavailable"}</small></div>)}</div> : <p className="admin-detail-empty">No saved quotation changes yet.</p>}</section>}
-    <div className="admin-contact-actions"><a href={`tel:${request.mobile}`}>Call customer</a><a href={`https://wa.me/91${request.mobile}`} target="_blank" rel="noreferrer">WhatsApp ↗</a></div>
+    <div className="admin-contact-actions"><a href={`tel:${request.mobile}`}>Call customer</a>{whatsappDraftUrl ? <a href={whatsappDraftUrl} target="_blank" rel="noreferrer">{bookingStatus.action}</a> : <span className="admin-contact-disabled">{status === "Rejected" ? "Choose Cancelled to prepare a customer update" : hasChanges ? "Save changes to prepare WhatsApp" : "Add a final quote to prepare WhatsApp"}</span>}</div>
   </aside>;
 }

@@ -7,10 +7,67 @@ export const ADMIN_REQUEST_SECTIONS = {
 
 export const asRequestObject = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
 export const pickRequestValue = (object, ...keys) => keys.map((key) => object[key]).find((value) => value !== undefined && value !== null && value !== "");
+export const requestStatusClass = (status) => String(status || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
+
+export function getPackageUnavailableMessage(error) {
+  const message = String(error || "");
+  if (/sign in|authorized administrator|private records/i.test(message)) {
+    return { title: "Administrator sign-in required", detail: message };
+  }
+  return { title: "Tour catalogue unavailable", detail: "Could not load tour packages. Check administrator access and confirm the site-data migration is applied." };
+}
 
 export function normalizeRequestData(value) {
   const raw = asRequestObject(value);
   return { ...raw, ...asRequestObject(pickRequestValue(raw, "formData", "form_data", "details")) };
+}
+
+export function getAdminRequestCategory(request) {
+  const data = normalizeRequestData(request?.request_data);
+  if (request?.request_type === "cab_booking") {
+    const service = String(pickRequestValue(data, "service", "serviceName", "service_name", "tripType", "trip_type") || "").toLowerCase();
+    if (/rental|hourly/.test(service)) return "Hourly Rental";
+    if (/round[\s_-]*trip/.test(service)) return "Outstation · Return";
+    if (/one[\s_-]*way/.test(service)) return "Outstation · One way";
+    if (/outstation/.test(service)) {
+      const returnTrip = pickRequestValue(data, "returnDate", "return_date");
+      return returnTrip ? "Outstation · Return" : "Outstation · One way";
+    }
+    return "Daily ride";
+  }
+  if (request?.request_type === "temple_tour") {
+    const category = pickRequestValue(data, "category", "tourCategory", "tour_category");
+    return category ? `Temple tour · ${Array.isArray(category) ? category.join(", ") : category}` : "Temple tour";
+  }
+  if (request?.request_type === "tour_quote") {
+    const category = pickRequestValue(data, "category", "packageCategory", "package_category");
+    const packageName = pickRequestValue(data, "packageName", "package_name", "destination", "packageId", "package_id");
+    const label = packageName || "Tour package";
+    return category ? `${label} · ${Array.isArray(category) ? category.join(", ") : category}` : `Tour package · ${label}`;
+  }
+  if (request?.request_type === "cab_attachment") return "Cab attachment";
+  return String(request?.request_type || "request").replaceAll("_", " ");
+}
+
+export function filterCabBookingsByCategory(requests, category) {
+  return requests.filter((request) => request.request_type === "cab_booking" && (
+    category === "oneway"
+      ? getAdminRequestCategory(request) === "Outstation · One way"
+      : category === "roundtrip"
+        ? getAdminRequestCategory(request) === "Outstation · Return"
+        : category === "rentals"
+        ? getAdminRequestCategory(request) === "Hourly Rental"
+        : category === "daily" && getAdminRequestCategory(request) === "Daily ride"
+  ));
+}
+
+export function getAdminRequestDestination(data) {
+  const destination = pickRequestValue(data, "destination", "dropoff", "destinationAddress", "destination_address");
+  if (destination) return destination;
+  const stops = pickRequestValue(data, "temples", "stops", "itinerary");
+  if (!Array.isArray(stops)) return "Destination not recorded";
+  const names = stops.map((stop) => typeof stop === "string" ? stop : pickRequestValue(asRequestObject(stop), "name", "title", "templeName", "temple_name")).filter(Boolean);
+  return names.length ? names.join(" → ") : "Destination not recorded";
 }
 
 export function getRequestVehicles(data) {

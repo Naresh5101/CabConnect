@@ -1,5 +1,6 @@
 import { createSubmissionId, requireSupabase } from "../lib/supabase";
 import type { CustomerRequestType, Json } from "../types/database";
+import { invokeWithNetworkRetry } from "./functionInvoke.js";
 
 export interface SubmitCustomerRequestInput {
   type: CustomerRequestType;
@@ -16,16 +17,17 @@ export function normalizeRequestMobile(value: string): string {
 }
 
 export async function submitCustomerRequest({ type, name, mobile, data, consent = true, submissionId }: SubmitCustomerRequestInput): Promise<string> {
-  const { data: result, error } = await requireSupabase().functions.invoke<{ request_id?: string; error?: string }>("submit-customer-request", {
-    body: {
-      submission_id: submissionId || createSubmissionId(),
-      request_type: type,
-      customer_name: String(name || "").trim(),
-      mobile: normalizeRequestMobile(mobile),
-      request_data: data,
-      contact_consent: consent,
-    },
-  });
+  const body = {
+    submission_id: submissionId || createSubmissionId(),
+    request_type: type,
+    customer_name: String(name || "").trim(),
+    mobile: normalizeRequestMobile(mobile),
+    request_data: data,
+    contact_consent: consent,
+  };
+  const { data: result, error } = await invokeWithNetworkRetry(() => requireSupabase().functions.invoke<{ request_id?: string; error?: string }>("submit-customer-request", {
+    body,
+  }));
   if (error) {
     if (error.name === "FunctionsFetchError") {
       throw new Error("We couldn't reach the request service. Check your connection and retry; this request has not been confirmed.");

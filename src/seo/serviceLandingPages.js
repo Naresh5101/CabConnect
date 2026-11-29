@@ -37,8 +37,8 @@ export const serviceLandingPages = [
       {
         heading: "Know what is included before you travel",
         paragraphs: [
-          "Any on-screen fare is an estimate based on the trip details provided. Your ride is not confirmed until CabConnect checks partner availability and shares the final quotation.",
-          "Ask the team to confirm tolls, parking, waiting time and any other trip-specific charges before accepting the quote.",
+          "Any on-screen fare is an estimate based on the trip details provided. Your ride is not confirmed until CabConnect checks vehicle availability and shares the final quotation.",
+          "Point-to-point estimates include a Google Maps FASTag toll estimate for the mapped route when available; hourly rental tolls depend on the confirmed itinerary. Actual tolls may vary, and parking, waiting time and other trip-specific charges are confirmed with the quotation.",
         ],
       },
     ],
@@ -97,7 +97,7 @@ export const serviceLandingPages = [
         heading: "Understand your outstation estimate",
         paragraphs: [
           "The route and vehicle details can be used to calculate an indicative estimate. It is not a confirmed fare or booking; the team must confirm vehicle availability and the final quotation.",
-          "Tolls and parking are excluded from the current estimate. Confirm waiting charges, taxes and any other trip-specific costs with the team before accepting a quote.",
+          "The displayed total includes Google Maps FASTag toll pricing for the mapped route. It is an estimate; actual tolls may vary. Parking, waiting charges, taxes and other trip-specific costs are confirmed with the team before accepting a quote.",
         ],
       },
     ],
@@ -112,7 +112,7 @@ export const serviceLandingPages = [
       },
       {
         question: "Are tolls and parking included in the estimate?",
-        answer: "No. Tolls and parking are excluded from the current estimate. Confirm actual trip expenses and any other charges with the team.",
+        answer: "The displayed route estimate includes Google Maps India FASTag toll pricing when available; actual tolls may vary. Parking and other trip-specific costs are confirmed with the team.",
       },
     ],
     relatedLinks: [
@@ -184,6 +184,10 @@ export const serviceLandingPages = [
       {
         question: "Does the cab quotation include darshan tickets or accommodation?",
         answer: "The cab request does not state that temple entry, darshan tickets, accommodation or meals are included. Please arrange or confirm those separately.",
+      },
+      {
+        question: "Are route tolls part of the temple tour estimate?",
+        answer: "The mapped-route toll estimate is included in the displayed total when Google Maps can price the route. Actual tolls may vary; overnight hotel stays, parking and other trip-specific charges are confirmed separately.",
       },
     ],
     relatedLinks: [

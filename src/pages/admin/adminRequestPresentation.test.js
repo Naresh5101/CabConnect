@@ -3,8 +3,12 @@ import test from "node:test";
 import {
   ADMIN_REQUEST_SECTIONS,
   countAttachmentVehicles,
+  filterCabBookingsByCategory,
   flattenRequestDetails,
+  getAdminRequestCategory,
+  getAdminRequestDestination,
   getAttachmentSummary,
+  getPackageUnavailableMessage,
   getRequestVehicles,
   normalizeRequestData,
 } from "./adminRequestPresentation.js";
@@ -16,6 +20,17 @@ test("every customer submission type maps to an admin inbox section", () => {
     tour_quote: "enquiries",
     temple_tour: "temple-tours",
     cab_attachment: "attachments",
+  });
+});
+
+test("package access errors are not mislabeled as a missing database migration", () => {
+  assert.deepEqual(getPackageUnavailableMessage("Sign in with an authorized administrator account to view private records."), {
+    title: "Administrator sign-in required",
+    detail: "Sign in with an authorized administrator account to view private records.",
+  });
+  assert.deepEqual(getPackageUnavailableMessage("relation tour_packages does not exist"), {
+    title: "Tour catalogue unavailable",
+    detail: "Could not load tour packages. Check administrator access and confirm the site-data migration is applied.",
   });
 });
 
@@ -44,6 +59,28 @@ test("cab booking and tour quote payload details remain available to admin", () 
   });
   assert.equal(tour.packageId, "ooty");
   assert.equal(tour.estimate.total, 12000);
+});
+
+test("admin categories distinguish daily, rental, outstation, temple circuit and package requests", () => {
+  const request = (request_type, request_data) => ({ request_type, request_data });
+  assert.equal(getAdminRequestCategory(request("cab_booking", { service: "daily" })), "Daily ride");
+  assert.equal(getAdminRequestCategory(request("cab_booking", { service: "rentals" })), "Hourly Rental");
+  assert.equal(getAdminRequestCategory(request("cab_booking", { service: "oneway" })), "Outstation · One way");
+  assert.equal(getAdminRequestCategory(request("cab_booking", { service: "roundtrip" })), "Outstation · Return");
+  assert.equal(getAdminRequestCategory(request("cab_booking", { serviceName: "Outstation round trip" })), "Outstation · Return");
+  assert.equal(getAdminRequestCategory(request("temple_tour", { category: "Arupadai Veedu" })), "Temple tour · Arupadai Veedu");
+  assert.equal(getAdminRequestCategory(request("tour_quote", { destination: "Ooty" })), "Tour package · Ooty");
+  assert.equal(getAdminRequestDestination({ destination: "Ooty" }), "Ooty");
+  assert.equal(getAdminRequestDestination({ temples: [{ name: "Palani" }, { title: "Madurai" }] }), "Palani → Madurai");
+});
+
+test("cab admin category filters keep booking types in their own sections", () => {
+  const bookings = ["daily", "oneway", "roundtrip", "rentals"].map((service) => ({ request_type: "cab_booking", request_data: { service } }));
+  const unrelated = { request_type: "temple_tour", request_data: {} };
+  assert.deepEqual(filterCabBookingsByCategory([...bookings, unrelated], "daily").map((item) => item.request_data.service), ["daily"]);
+  assert.deepEqual(filterCabBookingsByCategory([...bookings, unrelated], "oneway").map((item) => item.request_data.service), ["oneway"]);
+  assert.deepEqual(filterCabBookingsByCategory([...bookings, unrelated], "roundtrip").map((item) => item.request_data.service), ["roundtrip"]);
+  assert.deepEqual(filterCabBookingsByCategory([...bookings, unrelated], "rentals").map((item) => item.request_data.service), ["rentals"]);
 });
 
 test("temple tour vehicle and stop arrays are retained as admin-readable fields", () => {

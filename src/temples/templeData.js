@@ -2,8 +2,8 @@
  * Temple catalogue for CabConnect Chennai.
  * Keep records unique; category membership is expressed by category IDs.
  * Tamil names are intentionally optional and only populated where an official
- * HR&CE listing was verified. No street addresses, opening hours or coordinates
- * are stored here.
+ * HR&CE listing was verified. Exact street addresses and opening hours are not
+ * stored here; a curated coordinate may be stored when it is needed for routing.
  * @typedef {Object} TempleRecord
  * @property {string} id
  * @property {string} name
@@ -12,6 +12,7 @@
  * @property {string} town
  * @property {string} district
  * @property {string} state
+ * @property {{lat:number,lon:number}=} coordinates Curated routing point for road estimates; use a map pin for precise pickup access.
  * @property {string[]} categories
  * @property {string|null} image Local AI-generated image path, null until generated
  * @property {string} source
@@ -34,15 +35,15 @@ export const templeCategories = [
 /** @type {TempleRecord[]} */
 export const temples = [
   // Arupadai Veedu: individual HR&CE temple records.
-  { id: "thiruparankundram", name: "Thiruparankundram Murugan Temple", tamilName: "திருப்பரங்குன்றம் சுப்பிரமணியசுவாமி திருக்கோயில்", deity: "Murugan (Subramania Swamy)", town: "Thiruparankundram, Madurai", district: "Madurai", state: "Tamil Nadu", categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/thiruparankundram-murugan.jpg", source: "Tamil Nadu HR&CE temple record: https://thiruparankundrammurugan.hrce.tn.gov.in/" },
-  { id: "tiruchendur", name: "Tiruchendur Murugan Temple", tamilName: "திருச்செந்தூர் சுப்பிரமணியசுவாமி திருக்கோயில்", deity: "Murugan (Subramania Swamy)", town: "Tiruchendur", district: "Thoothukudi", state: "Tamil Nadu", categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/tiruchendur-murugan.jpg", source: "Tamil Nadu HR&CE temple record: https://tiruchendurmurugan.hrce.tn.gov.in/" },
-  { id: "palani", name: "Palani Murugan Temple", tamilName: "பழனி தண்டாயுதபாணி சுவாமி திருக்கோயில்", deity: "Murugan (Dhandayuthapani Swamy)", town: "Palani", district: "Dindigul", state: "Tamil Nadu", categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/palani-murugan.jpg", source: "Tamil Nadu HR&CE temple record: https://palanimurugan.hrce.tn.gov.in/" },
-  { id: "swamimalai", name: "Swamimalai Murugan Temple", deity: "Murugan (Swaminathaswamy)", town: "Swamimalai, near Kumbakonam", district: "Thanjavur", state: "Tamil Nadu", categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/swamimalai-murugan.jpg", source: "Tamil Nadu Tourism: https://www.tamilnadutourism.com/attractions/temples" },
-  { id: "thiruthani", name: "Thiruthani Murugan Temple", deity: "Murugan (Subramaniaswamy)", town: "Thiruthani", district: "Tiruvallur", state: "Tamil Nadu", categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/thiruthani-murugan.jpg", source: "Tamil Nadu HR&CE temple directory: https://hrce.tn.gov.in/" },
-  { id: "pazhamudircholai", name: "Pazhamudircholai Murugan Temple", deity: "Murugan", town: "Near Madurai", district: "Madurai", state: "Tamil Nadu", categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/pazhamudircholai-murugan.jpg", source: "Tamil Nadu Tourism: https://www.tamilnadutourism.com/attractions/temples" },
+  { id: "thiruparankundram", name: "Thiruparankundram Murugan Temple", tamilName: "திருப்பரங்குன்றம் சுப்பிரமணியசுவாமி திருக்கோயில்", deity: "Murugan (Subramania Swamy)", town: "Thiruparankundram, Madurai", district: "Madurai", state: "Tamil Nadu", coordinates: { lat: 9.8798, lon: 78.0711 }, categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/thiruparankundram-murugan.jpg", source: "Tamil Nadu HR&CE temple record: https://thiruparankundrammurugan.hrce.tn.gov.in/" },
+  { id: "tiruchendur", name: "Tiruchendur Murugan Temple", tamilName: "திருச்செந்தூர் சுப்பிரமணியசுவாமி திருக்கோயில்", deity: "Murugan (Subramania Swamy)", town: "Tiruchendur", district: "Thoothukudi", state: "Tamil Nadu", coordinates: { lat: 8.49585, lon: 78.129137 }, categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/tiruchendur-murugan.jpg", source: "Tamil Nadu HR&CE temple record: https://tiruchendurmurugan.hrce.tn.gov.in/" },
+  { id: "palani", name: "Palani Murugan Temple", tamilName: "பழனி தண்டாயுதபாணி சுவாமி திருக்கோயில்", deity: "Murugan (Dhandayuthapani Swamy)", town: "Palani", district: "Dindigul", state: "Tamil Nadu", coordinates: { lat: 10.438805, lon: 77.520261 }, categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/palani-murugan.jpg", source: "Tamil Nadu HR&CE temple record: https://palanimurugan.hrce.tn.gov.in/" },
+  { id: "swamimalai", name: "Swamimalai Murugan Temple", deity: "Murugan (Swaminathaswamy)", town: "Swamimalai, near Kumbakonam", district: "Thanjavur", state: "Tamil Nadu", coordinates: { lat: 10.956844, lon: 79.325776 }, categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/swamimalai-murugan.jpg", source: "Tamil Nadu Tourism: https://www.tamilnadutourism.com/attractions/temples" },
+  { id: "thiruthani", name: "Thiruthani Murugan Temple", deity: "Murugan (Subramaniaswamy)", town: "Thiruthani", district: "Tiruvallur", state: "Tamil Nadu", coordinates: { lat: 13.171833, lon: 79.603769 }, categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/thiruthani-murugan.jpg", source: "Tamil Nadu HR&CE temple directory: https://hrce.tn.gov.in/" },
+  { id: "pazhamudircholai", name: "Pazhamudircholai Murugan Temple", deity: "Murugan", town: "Near Madurai", district: "Madurai", state: "Tamil Nadu", coordinates: { lat: 10.094069, lon: 78.223445 }, categories: ["arupadai", "murugan", "pilgrimage"], image: "/images/temples/arupadai-veedu/pazhamudircholai-murugan.jpg", source: "Tamil Nadu Tourism: https://www.tamilnadutourism.com/attractions/temples" },
 
   // Navagraha circuit. Thirunallar is in Puducherry UT, not Tamil Nadu.
-  { id: "suryanar", name: "Suryanar Kovil", deity: "Surya (Sun)", town: "Suryanar Kovil, near Kumbakonam", district: "Thanjavur", state: "Tamil Nadu", categories: ["navagraha", "pilgrimage"], image: "/images/temples/navagraha/suryanar-kovil.jpg", source: "Tamil Nadu HR&CE: https://hrce.tn.gov.in/" },
+  { id: "suryanar", name: "Suryanar Kovil", deity: "Surya (Sun)", town: "Suryanar Kovil, near Kumbakonam", district: "Thanjavur", state: "Tamil Nadu", coordinates: { lat: 11.02972, lon: 79.47778 }, categories: ["navagraha", "pilgrimage"], image: "/images/temples/navagraha/suryanar-kovil.jpg", source: "Tamil Nadu HR&CE: https://hrce.tn.gov.in/" },
   { id: "thingalur", name: "Thingalur Kailasanathar Temple", deity: "Chandra (Moon); Shiva", town: "Thingalur", district: "Thanjavur", state: "Tamil Nadu", categories: ["navagraha", "shiva"], image: "/images/temples/navagraha/thingalur-kailasanathar.jpg", source: "Tamil Nadu Tourism: https://www.tamilnadutourism.com/attractions/temples" },
   { id: "vaitheeswaran", name: "Vaitheeswaran Koil", deity: "Shiva (Vaidyanathar); Mars association", town: "Vaitheeswarankoil", district: "Mayiladuthurai", state: "Tamil Nadu", categories: ["navagraha", "shiva", "pilgrimage"], image: "/images/temples/navagraha/vaitheeswaran-koil.jpg", source: "Tamil Nadu HR&CE: https://hrce.tn.gov.in/" },
   { id: "thiruvenkadu", name: "Thiruvenkadu Swetharanyeswarar Temple", deity: "Shiva; Mercury association", town: "Thiruvenkadu", district: "Mayiladuthurai", state: "Tamil Nadu", categories: ["navagraha", "shiva"], image: "/images/temples/navagraha/thiruvenkadu-swetharanyeswarar.jpg", source: "Tamil Nadu Tourism: https://www.tamilnadutourism.com/attractions/temples" },
@@ -87,4 +88,4 @@ export const temples = [
   { id: "marudamalai", name: "Marudamalai Murugan Temple", deity: "Murugan (Subramania Swamy)", town: "Marudamalai, Coimbatore", district: "Coimbatore", state: "Tamil Nadu", categories: ["murugan", "pilgrimage"], image: null, source: "Tamil Nadu HR&CE directory: https://hrce.tn.gov.in/" },
 ];
 
-export const catalogueNote = "Catalogue is an initial curated list, not an official itinerary. Categories can overlap. Names and groupings should be reconfirmed with temple authorities before travel; no opening hours, exact street addresses or coordinates are provided.";
+export const catalogueNote = "Catalogue is an initial curated list, not an official itinerary. Categories can overlap. Names and groupings should be reconfirmed with temple authorities before travel; opening hours and exact street addresses are not provided.";

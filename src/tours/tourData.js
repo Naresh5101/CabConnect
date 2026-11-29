@@ -49,7 +49,7 @@ const coreDestinations = [
     ],
     suitable: ["Sedan", "SUV"],
     included: ["Private cab for the agreed itinerary", "Driver and fuel for the confirmed route", "Pickup and drop as agreed"],
-    excluded: ["Accommodation and meals", "Entry tickets, activities and parking", "Tolls and charges outside the confirmed quote"],
+    excluded: ["Accommodation and meals", "Entry tickets, activities and parking", "Other charges outside the confirmed quote"],
     faqs: [
       ["Can I change the suggested itinerary?", "Yes. Share the places and pace you prefer; the team will check the route and provide a revised quote."],
       ["Is the fare fixed on this page?", "No package price is displayed because the final quote depends on dates, route, duration, vehicle and availability."],
@@ -79,7 +79,7 @@ const coreDestinations = [
     ],
     suitable: ["Sedan", "SUV"],
     included: ["Private cab for the agreed itinerary", "Driver and fuel for the confirmed route", "Pickup and drop as agreed"],
-    excluded: ["Accommodation and meals", "Entry tickets, activities and train tickets", "Tolls, parking and charges outside the confirmed quote"],
+    excluded: ["Accommodation and meals", "Entry tickets, activities and train tickets", "Parking and charges outside the confirmed quote"],
     faqs: [
       ["Can the cab take us on the toy train?", "The Nilgiri Mountain Railway is a separate train service. Cab timing can be planned around tickets you have confirmed."],
       ["Can we include Coonoor?", "Yes. Tell us your preferred stops and the team will confirm a practical route and quotation."],
@@ -110,7 +110,7 @@ const coreDestinations = [
     ],
     suitable: ["Sedan", "SUV"],
     included: ["Private cab for the agreed itinerary", "Driver and fuel for the confirmed route", "Pickup and drop as agreed"],
-    excluded: ["Accommodation and meals", "Entry tickets, activities and parking", "Tolls and charges outside the confirmed quote"],
+    excluded: ["Accommodation and meals", "Entry tickets, activities and parking", "Other charges outside the confirmed quote"],
     faqs: [
       ["Is Yercaud suitable for a short break?", "The suggested plan is two days, but your actual travel time and stops depend on your dates and route."],
       ["Will Kiliyur Falls be flowing?", "Water flow is seasonal. The team can help plan an alternative nearby stop if conditions are not suitable."],
@@ -139,7 +139,7 @@ const coreDestinations = [
     ],
     suitable: ["Sedan", "SUV"],
     included: ["Private cab for the agreed itinerary", "Driver and fuel for the confirmed route", "Pickup and drop as agreed"],
-    excluded: ["Accommodation and meals", "Temple donations, entry and activity charges", "Tolls, parking and charges outside the confirmed quote"],
+    excluded: ["Accommodation and meals", "Temple donations, entry and activity charges", "Parking and charges outside the confirmed quote"],
     faqs: [
       ["Can the driver wait while we visit the temple?", "Waiting and parking arrangements depend on local rules and the agreed itinerary. The team will confirm these with your quotation."],
       ["Can we add Dhanushkodi?", "Yes, subject to current access, weather and local advisories on your travel date."],
@@ -246,7 +246,7 @@ const makeAdditionalDestination = (spec) => {
     itinerary,
     suitable: ["Sedan", "SUV"],
     included: ["Private cab for the agreed itinerary", "Driver and fuel for the confirmed route", "Pickup and drop as agreed"],
-    excluded: ["Accommodation and meals", "Entry tickets and activities", "Tolls, parking and charges outside the confirmed quote"],
+    excluded: ["Accommodation and meals", "Entry tickets and activities", "Parking and charges outside the confirmed quote"],
     faqs: spec.faqs || [
       ["Can I change the suggested itinerary?", "Yes. Share your preferred stops and dates; the team will review the route and provide a trip-specific quotation."],
       ["Is the fare fixed on this page?", "No. The final quote depends on your travel dates, route, duration, vehicle and availability."],

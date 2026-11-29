@@ -8,6 +8,7 @@ import DriverRegistration from "./drivers/DriverRegistration.jsx";
 import DriverAdmin from "./pages/admin/AdminDashboard.jsx";
 import CabAttachment from "./drivers/CabAttachment.jsx";
 import WhatsAppWidget from "./components/WhatsAppWidget.jsx";
+import RequestConfirmation from "./components/RequestConfirmation.jsx";
 import { createSubmissionId } from "./lib/supabase";
 import { submitCustomerRequest } from "./services/customerRequestService";
 import { fetchPageSettings, savePageSetting, fetchBookingCategories, saveBookingCategory, fetchUnpublishedTempleIds, saveUnpublishedTempleIds } from "./services/siteSettingsService";
@@ -15,14 +16,13 @@ import { isCabAttachmentPath, isDriverAdminPath, isDriverRegisterPath, isTourPat
 import { getDisabledPageName } from "./app/pageAvailability.js";
 import { environment } from "./config/environment";
 import { temples } from "./temples/templeData.js";
-import { calculateLocalPackage, calculateOutstationFare, OUTSTATION_TARIFF } from "./utils/fareRules.js";
+import { calculateLocalPackage, calculateOutstationFare, getHourlyRentalPackages, OUTSTATION_TARIFF } from "./utils/fareRules.js";
 import { applyPricingRules } from "./admin/pricingRules.js";
 import { fetchPublicFarePricingRules } from "./services/farePricingService";
 import { isIndianCoordinate, photonSearchParams, rankIndianPlaceFeatures } from "./utils/locationSearch.js";
 import {
   fetchGooglePlaceSuggestions,
-  geocodeGoogleAddress,
-  getDrivingRouteDistanceKm,
+  getDrivingRouteEstimate,
   loadGoogleMapsLibrary,
   resolveGooglePlacePrediction,
   reverseGeocodeGoogleLocation,
@@ -78,8 +78,8 @@ const homepageTemples = ["palani", "tiruchendur", "thiruthani", "swamimalai"]
 
 // Indicative Chennai estimates; partners must confirm availability and final quotes.
 const vehicles = [
-  { id: "dzire", label: "Sedan", category: "Comfort sedan", passengers: 4, luggage: 2, perKm: 20, shortTripPerKm: 20, outstationOneWayPerKm: 16, outstationRoundTripPerKm: 14, localPackages: { 4: 1300, 8: 2300, 12: 3300 }, extraHourRate: 250, driverAllowancePerDay: 300 },
-  { id: "ertiga", label: "SUV", category: "MPV", passengers: 6, luggage: 3, perKm: 28, shortTripPerKm: 30, outstationOneWayPerKm: 19, outstationRoundTripPerKm: 17, localPackages: { 4: 2000, 8: 3400, 12: 4700 }, extraHourRate: 350, driverAllowancePerDay: 400 },
+  { id: "dzire", label: "Sedan", category: "Comfort sedan", passengers: 4, luggage: 2, perKm: 20, shortTripPerKm: 20, outstationOneWayPerKm: 15, outstationRoundTripPerKm: 14, localPackages: { 4: 1300, 8: 2300, 12: 3200 }, extraHourRate: 250, driverAllowancePerDay: 500, minCityFare: 150 },
+  { id: "ertiga", label: "SUV", category: "MPV", passengers: 6, luggage: 3, perKm: 28, shortTripPerKm: 30, outstationOneWayPerKm: 20, outstationRoundTripPerKm: 19, localPackages: { 4: 2000, 8: 3300, 12: 4700 }, extraHourRate: 350, driverAllowancePerDay: 600, minCityFare: 200 },
 ];
 
 const money = (amount) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Math.round(amount));
@@ -108,6 +108,7 @@ const initialForm = {
   time: "09:00",
   passengers: "2",
   hours: "4",
+  rentalPackage: "4-40",
   tripDays: "1",
   name: "",
   phone: "",
@@ -207,29 +208,11 @@ function getLocationErrorMessage(error) {
 }
 
 function LocationPicker({ title, initialCoords, onClose, onConfirm }) {
-  const supportsGeolocation = typeof navigator !== "undefined" && Boolean(navigator.geolocation);
   const [selected, setSelected] = useState(initialCoords || { lat: 13.0827, lon: 80.2707 });
-  const [locationStatus, setLocationStatus] = useState(initialCoords ? "selected" : supportsGeolocation ? "locating" : "unavailable");
-  const [locationError, setLocationError] = useState(supportsGeolocation ? "" : "This browser does not support device location. Pan the map to set your pickup.");
+  const [locationStatus, setLocationStatus] = useState(initialCoords ? "selected" : "ready");
+  const [locationError, setLocationError] = useState("");
   const [saving, setSaving] = useState(false);
   const [mapSearch, setMapSearch] = useState("");
-
-  useEffect(() => {
-    if (initialCoords || !navigator.geolocation) return;
-
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setSelected({ lat: coords.latitude, lon: coords.longitude });
-        setLocationStatus("found");
-        setLocationError("");
-      },
-      (error) => {
-        setLocationStatus("unavailable");
-        setLocationError(getLocationErrorMessage(error));
-      },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
-    );
-  }, [initialCoords]);
 
   function useCurrentLocation() {
     if (!navigator.geolocation) {
@@ -326,15 +309,30 @@ function LocationPicker({ title, initialCoords, onClose, onConfirm }) {
 async function reverseGeocodeLocation(coordinates, apiKey) {
   if (apiKey) return reverseGeocodeGoogleLocation(coordinates, apiKey);
   const params = new URLSearchParams({ lat: coordinates.lat, lon: coordinates.lon, lang: "en" });
-  const response = await fetch(`https://photon.komoot.io/reverse?${params.toString()}`);
-  if (!response.ok) throw new Error("The address lookup service is unavailable.");
-  const data = await response.json();
-  const properties = data.features?.[0]?.properties;
-  const place = properties?.name || properties?.street || properties?.locality || properties?.city;
-  const area = [properties?.district, properties?.city, properties?.state].filter((part) => part && part !== place);
-  if (!place) throw new Error("No nearby street or area name was found.");
-  return [place, ...area].join(", ");
+  try {
+    const response = await fetch(`https://photon.komoot.io/reverse?${params.toString()}`);
+    if (!response.ok) throw new Error("Photon reverse lookup failed");
+    const data = await response.json();
+    const properties = data.features?.[0]?.properties;
+    const place = properties?.name || properties?.street || properties?.locality || properties?.city;
+    const area = [properties?.district, properties?.city, properties?.state].filter((part) => part && part !== place);
+    if (place) return [place, ...area].join(", ");
+  } catch {
+    // Try the secondary OpenStreetMap geocoder below.
+  }
+
+  const fallbackParams = new URLSearchParams({ lat: coordinates.lat, lon: coordinates.lon, format: "jsonv2", "accept-language": "en" });
+  const fallbackResponse = await fetch(`https://nominatim.openstreetmap.org/reverse?${fallbackParams.toString()}`, {
+    headers: { Accept: "application/json" },
+    referrerPolicy: "strict-origin-when-cross-origin",
+  });
+  if (!fallbackResponse.ok) throw new Error("The address lookup service is unavailable.");
+  const fallbackData = await fallbackResponse.json();
+  if (!fallbackData.display_name) throw new Error("No nearby street or area name was found.");
+  return fallbackData.display_name;
 }
+
+const PINNED_LOCATION_LABEL = "Map pin selected (address unavailable)";
 
 function AddressAutocomplete({ label, value, onChange, placeholder, required = false, coords, onMapPick, minChars = 3, id, error, showMap = true, showCurrentLocation = false, className = "", searchContext = "", stateOnly = "", deferSuggestionsUntilFocus = true }) {
   const selectedAddressRef = useRef("");
@@ -349,6 +347,7 @@ function AddressAutocomplete({ label, value, onChange, placeholder, required = f
   const [mapOpen, setMapOpen] = useState(false);
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationMessage, setLocationMessage] = useState("");
+  const [hideLocationConfirmation, setHideLocationConfirmation] = useState(false);
 
   function useCurrentLocation() {
     if (!navigator.geolocation) {
@@ -357,23 +356,24 @@ function AddressAutocomplete({ label, value, onChange, placeholder, required = f
     }
 
     setLocationLoading(true);
-    setLocationMessage("Finding your precise location…");
+    setLocationMessage("Finding your current location…");
     navigator.geolocation.getCurrentPosition(async ({ coords: current }) => {
       const coordinates = { lat: current.latitude, lon: current.longitude };
-      let address = `${current.latitude.toFixed(5)}, ${current.longitude.toFixed(5)}`;
-      let addressError = "";
+      let address = PINNED_LOCATION_LABEL;
+      let addressUnavailable = false;
       try {
         address = await reverseGeocodeLocation(coordinates, environment.googleMapsApiKey);
-      } catch (error) {
-        addressError = error.message || "The nearby address could not be looked up.";
+      } catch {
+        addressUnavailable = true;
       }
       selectedAddressRef.current = address;
       onChange(address, coordinates);
       setSuggestions([]);
       setOpen(false);
-      setLocationMessage(addressError
-        ? `Current location selected (about ±${Math.max(1, Math.round(current.accuracy))} m accuracy), but the address lookup failed: ${addressError}`
-        : `Current location selected (about ±${Math.max(1, Math.round(current.accuracy))} m accuracy).`);
+      setHideLocationConfirmation(true);
+      setLocationMessage(addressUnavailable
+        ? "Nearby address lookup is unavailable; add a landmark if needed."
+        : "");
       setLocationLoading(false);
     }, (error) => {
       const message = error.code === 1
@@ -412,24 +412,51 @@ function AddressAutocomplete({ label, value, onChange, placeholder, required = f
           }).filter((item) => item.label);
         } else {
           const params = photonSearchParams(query, { searchContext, stateOnly, limit: 10 });
-          const response = await fetch(`https://photon.komoot.io/api/?${params.toString()}`, {
-            signal: controller.signal,
-            headers: { Accept: "application/json" },
-          });
-          if (!response.ok) throw new Error("Address search unavailable");
-          const data = await response.json();
-          results = rankIndianPlaceFeatures(data.features, query, stateOnly).map((feature) => {
-            const p = feature.properties || {};
-            const main = p.name || p.street || p.locality || p.city || p.county || "";
-            const parts = [p.street && p.street !== main ? p.street : "", p.district, p.city, p.state, p.country]
-              .filter((part, index, all) => part && all.indexOf(part) === index && part !== main);
-            return {
-              label: [main, ...parts].filter(Boolean).join(", "),
-              main: main || [p.city, p.state, p.country].filter(Boolean).join(", "),
-              detail: parts.join(", "),
-              coordinates: feature.geometry?.coordinates || null,
-            };
-          }).filter((item, index, all) => item.label && all.findIndex((other) => other.label === item.label) === index);
+          let data;
+          try {
+            const response = await fetch(`https://photon.komoot.io/api/?${params.toString()}`, {
+              signal: controller.signal,
+              headers: { Accept: "application/json" },
+            });
+            if (!response.ok) throw new Error("Photon address search unavailable");
+            data = await response.json();
+          } catch (error) {
+            if (controller.signal.aborted) throw error;
+            const fallbackParams = new URLSearchParams({
+              q: [query, searchContext].filter(Boolean).join(", "),
+              format: "jsonv2",
+              addressdetails: "1",
+              countrycodes: "in",
+              limit: "10",
+            });
+            const fallbackResponse = await fetch(`https://nominatim.openstreetmap.org/search?${fallbackParams.toString()}`, {
+              signal: controller.signal,
+              headers: { Accept: "application/json" },
+              referrerPolicy: "strict-origin-when-cross-origin",
+            });
+            if (!fallbackResponse.ok) throw error;
+            const fallbackResults = await fallbackResponse.json();
+            results = fallbackResults.map((place) => ({
+              label: place.display_name,
+              main: place.name || place.address?.amenity || place.address?.road || place.address?.suburb || place.address?.city || place.display_name,
+              detail: "OpenStreetMap address data",
+              coordinates: [Number(place.lon), Number(place.lat)],
+            })).filter((item) => item.label && Number.isFinite(item.coordinates[0]) && Number.isFinite(item.coordinates[1]));
+          }
+          if (data) {
+            results = rankIndianPlaceFeatures(data.features, query, stateOnly).map((feature) => {
+              const p = feature.properties || {};
+              const main = p.name || p.street || p.locality || p.city || p.county || "";
+              const parts = [p.street && p.street !== main ? p.street : "", p.district, p.city, p.state, p.country]
+                .filter((part, index, all) => part && all.indexOf(part) === index && part !== main);
+              return {
+                label: [main, ...parts].filter(Boolean).join(", "),
+                main: main || [p.city, p.state, p.country].filter(Boolean).join(", "),
+                detail: parts.join(", "),
+                coordinates: feature.geometry?.coordinates || null,
+              };
+            }).filter((item, index, all) => item.label && all.findIndex((other) => other.label === item.label) === index);
+          }
         }
         if (cancelled) return;
         setSuggestions(results);
@@ -479,6 +506,7 @@ function AddressAutocomplete({ label, value, onChange, placeholder, required = f
     selectedAddressRef.current = selectedPlace.label;
     googleSessionTokenRef.current = null;
     onChange(selectedPlace.label, selectedPlace.coordinates || null);
+    setHideLocationConfirmation(false);
     setLocationMessage("");
     setSearchMessage("");
     setSuggestions([]);
@@ -520,6 +548,7 @@ function AddressAutocomplete({ label, value, onChange, placeholder, required = f
             if (selectedAddressRef.current) googleSessionTokenRef.current = null;
             selectedAddressRef.current = "";
             onChange(nextValue, null);
+            setHideLocationConfirmation(false);
             setLocationMessage("");
             setAutocompleteActive(true);
             setActiveIndex(-1);
@@ -572,20 +601,21 @@ function AddressAutocomplete({ label, value, onChange, placeholder, required = f
       </div>
       {error && <small className="driver-error" id={`${id}-error`}>{error}</small>}
       {locationMessage && <small className="current-location-message" role="status">{locationMessage}</small>}
-      {coords && !locationMessage && <span className="location-confirmed">Precise location coordinates saved</span>}
+      {coords && !locationMessage && !hideLocationConfirmation && <span className="location-confirmed">Precise location coordinates saved</span>}
       {mapOpen && <LocationPicker
         title={typeof label === "string" ? label : "destination"}
         initialCoords={coords}
         onClose={() => setMapOpen(false)}
         onConfirm={async (coordinates) => {
-          let address = `${coordinates.lat.toFixed(5)}, ${coordinates.lon.toFixed(5)}`;
+          let address = PINNED_LOCATION_LABEL;
           try {
             address = await reverseGeocodeLocation(coordinates, environment.googleMapsApiKey);
             setLocationMessage("");
-          } catch (error) {
-            setLocationMessage(`The map pin was saved, but address lookup failed: ${error.message || "Unknown error."}`);
+          } catch {
+            setLocationMessage("The map pin and coordinates were saved, but the address lookup is unavailable. You can enter a nearby landmark for clarity.");
           }
           selectedAddressRef.current = address;
+          setHideLocationConfirmation(false);
           onMapPick(address, coordinates);
           setMapOpen(false);
         }}
@@ -698,6 +728,7 @@ export default function App() {
   }, []);
   const activeVehicles = useMemo(() => applyPricingRules(vehicles, pricingRules), [pricingRules]);
   const activeTariff = pricingRules?.tariff || OUTSTATION_TARIFF;
+  const rentalPackages = useMemo(() => getHourlyRentalPackages(activeTariff), [activeTariff]);
   const updatePageSetting = useCallback(async (key, enabled) => {
     if (environment.isDevelopment) {
       window.localStorage.setItem(PAGE_STORAGE_KEYS[key], String(enabled));
@@ -749,26 +780,33 @@ export default function App() {
     };
   }, []);
   const [serviceState, setService] = useState(getInitialBookingService);
+  // 0 = route panel, 1 = details/contact panel
   const [bookingStep, setBookingStep] = useState(0);
   const bookingFormRef = useRef(null);
   const bookingStageRef = useRef(null);
   const hasMovedBookingStage = useRef(false);
+  // Per-vehicle fares shown on vehicle cards (Ola/Uber style)
+  const [allFares, setAllFares] = useState({});
+  const [allFaresLoading, setAllFaresLoading] = useState(false);
+  const autoFareTimerRef = useRef(null);
   const bookingCategoryEnabled = (key) => bookingCategories[key] !== false;
   const firstEnabledBookingCategory = () => BOOKING_CATEGORIES.find(bookingCategoryEnabled);
   const service = pageSettings.booking_enabled && !bookingCategoryEnabled(serviceState)
     ? firstEnabledBookingCategory() || serviceState
     : serviceState;
+  const confirmationServiceName = services.find((item) => item.id === service)?.title || service;
   const isOutstation = ["oneway", "roundtrip"].includes(service);
   const activeRideTab = service === "rentals" ? "rentals" : isOutstation ? "outstation" : "daily";
   const departureMode = "schedule";
   const [form, setForm] = useState(initialForm);
+  const confirmationVehicle = activeVehicles.find((item) => item.id === form.vehicle);
   const [notice, setNotice] = useState("");
-  const [fare, setFare] = useState(null);
-  const [fareLoading, setFareLoading] = useState(false);
-  const [fareError, setFareError] = useState("");
+  const [bookingReceipt, setBookingReceipt] = useState(null);
+  const [allFaresError, setAllFaresError] = useState("");
   const [bookingSaving, setBookingSaving] = useState(false);
   const [whatsappLink, setWhatsappLink] = useState("");
   const [submissionId, setSubmissionId] = useState(createSubmissionId);
+  const allFaresRequestRef = useRef(0);
 
   useEffect(() => {
     if (!hasMovedBookingStage.current) {
@@ -782,9 +820,32 @@ export default function App() {
   }, [bookingStep]);
 
   const today = useMemo(() => localDateValue(new Date()), []);
+  const selectedRentalPackage = useMemo(
+    () => rentalPackages.find((item) => item.id === form.rentalPackage)
+      || rentalPackages.find((item) => String(item.hours) === String(form.hours))
+      || rentalPackages.find((item) => item.id === "4-40")
+      || rentalPackages[0],
+    [rentalPackages, form.rentalPackage, form.hours],
+  );
+  const selectedRideFare = allFares[form.vehicle] || null;
+  const selectedRide = activeVehicles.find((vehicle) => vehicle.id === form.vehicle);
+  const hasFareRoute = service === "rentals"
+    ? form.pickup.trim().length > 0
+    : form.pickup.trim().length > 0 && isValidCoordinates(form.pickupCoords)
+      && form.destination.trim().length > 0 && isValidCoordinates(form.destinationCoords);
+  const fareCalculationPending = allFaresLoading || (hasFareRoute && !allFaresError && Object.keys(allFares).length === 0);
   const tourRoute = isTourPath(pathname);
   const serviceLandingPage = getServiceLandingPage(pathname);
   const homeHref = (section) => `${driverPage || driverAdminPage || attachmentPage || tourRoute || serviceLandingPage ? "/" : ""}#${section}`;
+
+  function clearAllFares() {
+    allFaresRequestRef.current += 1;
+    if (autoFareTimerRef.current) window.clearTimeout(autoFareTimerRef.current);
+    autoFareTimerRef.current = null;
+    setAllFares({});
+    setAllFaresError("");
+    setAllFaresLoading(false);
+  }
 
   function update(field, value, coordinates = undefined) {
     const nextValue = field === "phone" ? limitPhoneDigits(value) : value;
@@ -795,33 +856,173 @@ export default function App() {
         ...(field === "pickup" ? { pickupCoords: coordinates } : {}),
         ...(field === "destination" ? { destinationCoords: coordinates } : {}),
       };
+      if (field === "rentalPackage") {
+        const pkg = rentalPackages.find((item) => item.id === nextValue);
+        if (pkg) next.hours = String(pkg.hours);
+      }
+      if (field === "passengers" && Number(nextValue) > (activeVehicles.find((vehicle) => vehicle.id === next.vehicle)?.passengers || 0)) {
+        const suitableVehicle = activeVehicles.find((vehicle) => Number(nextValue) <= vehicle.passengers);
+        if (suitableVehicle) next.vehicle = suitableVehicle.id;
+      }
       if (field === "date" && next.returnDate && next.returnDate < nextValue) next.returnDate = "";
       if (field === "date" || field === "returnDate") next.tripDays = inclusiveTripDays(next.date, next.returnDate);
       return next;
     });
     setNotice("");
     setWhatsappLink("");
-    if (["pickup", "destination", "vehicle", "hours", "tripDays", "passengers", "date", "returnDate"].includes(field)) {
-      setFare(null);
-      setFareError("");
+    if (["pickup", "destination", "tripDays", "rentalPackage"].includes(field)) {
+      clearAllFares();
     }
   }
+
+  /** Calculate all displayed vehicle fares from the selected route. */
+  async function calculateAllFares(requestId) {
+    try {
+      const days = Math.max(1, Number(form.tripDays) || 1);
+      let distanceKm = null;
+      let routeDurationHours = null;
+      let tollEstimateIncluded = false;
+      let tolls = null;
+
+      if (service !== "rentals") {
+        const pickup = form.pickupCoords;
+        const destination = form.destinationCoords;
+        if (!isWithinIndia(pickup) || !isWithinIndia(destination)) {
+          throw new Error("Choose pickup and destination locations within India.");
+        }
+        const routePoints = service === "roundtrip" ? [pickup, destination, pickup] : [pickup, destination];
+        const routeEstimate = await getDrivingRouteEstimate(routePoints, environment.googleMapsApiKey);
+        distanceKm = service === "roundtrip" ? routeEstimate.firstLegDistanceKm : routeEstimate.distanceKm;
+        routeDurationHours = routeEstimate.durationHours ?? 0;
+        if (!Number.isFinite(distanceKm) || distanceKm <= 0) {
+          throw new Error("A complete road route could not be verified. Please request a manual quotation.");
+        }
+        tollEstimateIncluded = service !== "daily" && Boolean(routeEstimate.tollEstimateIncluded);
+        // Route/toll estimates already cover the full return route for round trips.
+        tolls = tollEstimateIncluded ? routeEstimate.tollAmount : null;
+      }
+
+      const fares = {};
+      for (const vehicle of activeVehicles) {
+        if (service === "rentals") {
+          const rental = calculateLocalPackage(selectedRentalPackage, vehicle, activeTariff);
+          fares[vehicle.id] = {
+            total: rental.packageCharge,
+            tolls: null,
+            tollEstimateIncluded: false,
+            packageHours: rental.packageHours,
+            includedKm: rental.includedKm,
+            distanceCharge: 0,
+            hourlyCharge: rental.packageCharge,
+            driverAllowance: 0,
+          };
+          continue;
+        }
+
+        const ratePerKm = ["oneway", "roundtrip"].includes(service)
+          ? service === "oneway" ? vehicle.outstationOneWayPerKm : vehicle.outstationRoundTripPerKm
+          : distanceKm < 20 ? vehicle.shortTripPerKm : vehicle.perKm;
+        let distanceCharge = 0;
+        let driverAllowance = 0;
+        let allowanceDays = 0;
+        let billedDistanceKm = distanceKm;
+        let pricedDistanceKm = distanceKm;
+        if (service === "daily") {
+          billedDistanceKm = Math.max(distanceKm, Number(activeTariff.dailyMinimumKm) || 1);
+          const minFare = vehicle.minCityFare ?? activeTariff.minCityFare ?? 150;
+          distanceCharge = Math.max(billedDistanceKm * ratePerKm, minFare);
+        } else if (service === "oneway") {
+          const estimate = calculateOutstationFare(distanceKm, vehicle, days, false, activeTariff, tolls || 0, routeDurationHours);
+          distanceCharge = estimate.distanceCharge;
+          driverAllowance = estimate.driverAllowance;
+          allowanceDays = estimate.allowanceDays;
+          billedDistanceKm = estimate.billedDistanceKm;
+        } else if (service === "roundtrip") {
+          // The routed return journey already consists of the outbound and return legs.
+          // Extra calendar days affect the daily minimum and allowance, not route kilometres.
+          pricedDistanceKm = distanceKm * 2;
+          const estimate = calculateOutstationFare(pricedDistanceKm, vehicle, days, true, activeTariff, tolls || 0, routeDurationHours);
+          distanceCharge = estimate.distanceCharge;
+          driverAllowance = estimate.driverAllowance;
+          allowanceDays = estimate.allowanceDays;
+          billedDistanceKm = estimate.billedDistanceKm;
+        }
+        fares[vehicle.id] = {
+          total: distanceCharge + driverAllowance + (tolls || 0),
+          tolls,
+          tollEstimateIncluded,
+          distanceKm: pricedDistanceKm,
+          billedDistanceKm,
+          distanceCharge,
+          hourlyCharge: 0,
+          driverAllowance,
+          allowanceDays,
+          ratePerKm,
+          tripDays: days,
+        };
+      }
+      if (requestId !== allFaresRequestRef.current) return;
+      setAllFares(fares);
+      setAllFaresError("");
+    } catch (error) {
+      if (requestId !== allFaresRequestRef.current) return;
+      setAllFares({});
+      setAllFaresError(error.message || "We couldn't price this route. You can continue with a manual quotation.");
+    } finally {
+      if (requestId === allFaresRequestRef.current) setAllFaresLoading(false);
+    }
+  }
+
+  // Calculate prices only after the user selects precise route locations.
+  useEffect(() => {
+    if (autoFareTimerRef.current) window.clearTimeout(autoFareTimerRef.current);
+    if (!hasFareRoute) return undefined;
+    const requestId = ++allFaresRequestRef.current;
+    const timer = window.setTimeout(() => {
+      if (requestId !== allFaresRequestRef.current) return;
+      setAllFares({});
+      setAllFaresError("");
+      setAllFaresLoading(true);
+      void calculateAllFares(requestId);
+    }, 500);
+    autoFareTimerRef.current = timer;
+    return () => {
+      window.clearTimeout(timer);
+      if (autoFareTimerRef.current === timer) autoFareTimerRef.current = null;
+      if (allFaresRequestRef.current === requestId) allFaresRequestRef.current += 1;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeTariff, activeVehicles, form.destination, form.destinationCoords, form.pickup, form.pickupCoords, form.rentalPackage, form.tripDays, hasFareRoute, selectedRentalPackage, service]);
 
   function chooseService(nextService) {
     setService(nextService);
     setBookingStep(0);
     setNotice("");
-    setFare(null);
-    setFareError("");
+    clearAllFares();
   }
 
   function advanceBookingStep() {
     if (!bookingFormRef.current?.reportValidity()) return;
-    setBookingStep((current) => Math.min(current + 1, 2));
+    if (fareCalculationPending) return;
+    if (service !== "rentals" && (!isValidCoordinates(form.pickupCoords) || !isValidCoordinates(form.destinationCoords)) && !allFaresError) {
+      setAllFaresError("We couldn't verify this route for an automatic estimate. Continue to send a manual quotation request.");
+    }
+    if (!selectedRide) {
+      setAllFaresError("Choose a Sedan or SUV for this ride.");
+      return;
+    }
+    if (Number(form.passengers) > selectedRide.passengers) {
+      setAllFaresError(`${selectedRide.label} seats up to ${selectedRide.passengers} passengers. Choose a larger vehicle.`);
+      return;
+    }
+    if (!selectedRideFare && !allFaresError) {
+      setAllFaresError("An automatic estimate isn't available. Continue to send a manual quotation request.");
+    }
+    setBookingStep(1);
   }
 
   function handleBookingSubmit(event) {
-    if (bookingStep < 2) {
+    if (bookingStep < 1) {
       event.preventDefault();
       advanceBookingStep();
       return;
@@ -829,114 +1030,17 @@ export default function App() {
     void submitBooking(event);
   }
 
-  async function geocodeAddress(address) {
-    if (environment.googleMapsApiKey) {
-      return (await geocodeGoogleAddress(address, environment.googleMapsApiKey)).coordinates;
-    }
-    const params = photonSearchParams(address, { limit: 10 });
-    const response = await fetch(`https://photon.komoot.io/api/?${params.toString()}`);
-    if (!response.ok) throw new Error("Could not look up one of the addresses. Please select an address suggestion and try again.");
-    const data = await response.json();
-    const coordinates = rankIndianPlaceFeatures(data.features, address)[0]?.geometry?.coordinates;
-    const resolved = coordinates?.length >= 2 ? { lon: coordinates[0], lat: coordinates[1] } : null;
-    if (!isWithinIndia(resolved)) throw new Error("Could not verify this address within India. Select an India autocomplete result or choose a point on the map.");
-    return resolved;
-  }
-
-  async function calculateFare() {
-    setFareError("");
-    setFare(null);
-    if (!form.pickup.trim()) { setFareError("Enter a pickup location first."); return; }
-    if (service !== "rentals" && !form.destination.trim()) { setFareError("Enter a destination first."); return; }
-    if (form.vehicle === "tempo") { setFareError("Tempo Traveller rates depend on vehicle availability and trip details. Request a manual quotation."); return; }
-    const vehicle = activeVehicles.find((item) => item.id === form.vehicle);
-    if (!vehicle) { setFareError("Choose a vehicle to calculate your estimate."); return; }
-    if (Number(form.passengers) > vehicle.passengers) {
-      setFareError(`${vehicle.label} seats up to ${vehicle.passengers} passengers. Select a larger vehicle for this group.`);
-      return;
-    }
-    if (service === "rentals") {
-      const pickup = isValidCoordinates(form.pickupCoords) ? form.pickupCoords : await geocodeAddress(form.pickup).catch((error) => {
-        setFareError(error.message || "Could not validate the pickup location.");
-        return null;
-      });
-      if (!pickup) return;
-      if (!isWithinIndia(pickup)) {
-        setFareError("Choose a pickup location within India to calculate this estimate.");
-        return;
-      }
-      const rental = calculateLocalPackage(form.hours, vehicle, activeTariff);
-      setFare({
-        distanceKm: null,
-        billedDistanceKm: null,
-        includedKm: rental.includedKm,
-        packageHours: rental.packageHours,
-        distanceCharge: 0,
-        hourlyCharge: rental.packageCharge,
-        driverAllowance: 0,
-        tolls: null,
-        parking: null,
-        additionalFees: null,
-        total: rental.packageCharge,
-        notes: `${rental.packageHours}-hour local package with up to ${rental.includedKm} km. Extra distance, tolls, parking and taxes are excluded and require partner confirmation.`,
-      });
-      return;
-    }
-
-    setFareLoading(true);
-    try {
-      const pickup = isValidCoordinates(form.pickupCoords) ? form.pickupCoords : await geocodeAddress(form.pickup);
-      const destination = isValidCoordinates(form.destinationCoords) ? form.destinationCoords : await geocodeAddress(form.destination);
-      if (!isWithinIndia(pickup) || !isWithinIndia(destination)) throw new Error("Choose pickup and destination locations within India to calculate this estimate.");
-      const distanceKm = await getDrivingRouteDistanceKm([pickup, destination], environment.googleMapsApiKey);
-      const ratePerKm = ["oneway", "roundtrip"].includes(service)
-        ? service === "oneway" ? vehicle.outstationOneWayPerKm : vehicle.outstationRoundTripPerKm
-        : distanceKm < 20 ? vehicle.shortTripPerKm : vehicle.perKm;
-      let billedDistanceKm = distanceKm;
-      let distanceCharge = 0;
-      let hourlyCharge = 0;
-      let driverAllowance = 0;
-      let notes = "";
-
-      if (service === "daily") {
-        distanceCharge = distanceKm * ratePerKm;
-        notes = `One-way city road distance ${distanceKm.toFixed(1)} km at ${money(ratePerKm)}/km. Tolls, parking and waiting are excluded.`;
-      } else if (service === "oneway") {
-        const outstationFare = calculateOutstationFare(distanceKm, vehicle, form.tripDays, false, activeTariff);
-        billedDistanceKm = outstationFare.billedDistanceKm;
-        distanceCharge = outstationFare.distanceCharge;
-        driverAllowance = outstationFare.driverAllowance;
-        notes = `One-way drop uses ${money(ratePerKm)}/km with a ${activeTariff.oneWayMinimumKm} km minimum, plus driver allowance. Tolls, parking, permits and taxes are excluded.`;
-      } else if (service === "roundtrip") {
-        const days = Math.max(1, Number(form.tripDays) || 1);
-        const outstationFare = calculateOutstationFare(distanceKm * 2 * days, vehicle, days, true, activeTariff);
-        billedDistanceKm = outstationFare.billedDistanceKm;
-        distanceCharge = outstationFare.distanceCharge;
-        driverAllowance = outstationFare.driverAllowance;
-        notes = `Round-trip estimate uses ${money(ratePerKm)}/km and a ${activeTariff.roundTripMinimumKmPerDay} km/day minimum (${days} day(s)), plus driver allowance. Tolls, parking, permits and overnight accommodation are excluded.`;
-      }
-      const total = distanceCharge + hourlyCharge + driverAllowance;
-      setFare({ distanceKm, billedDistanceKm, distanceCharge, hourlyCharge, driverAllowance, tolls: null, parking: null, additionalFees: null, total, notes });
-    } catch (error) {
-      setFareError(error.message || "Unable to calculate the fare right now.");
-    } finally {
-      setFareLoading(false);
-    }
-  }
-
   async function submitBooking(event) {
     event.preventDefault();
     setBookingSaving(true);
     setNotice("");
     setWhatsappLink("");
+    setBookingReceipt(null);
     const number = (environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER).replace(/\D/g, "");
     const serviceName = services.find((item) => item.id === service)?.title || service;
     const travelDate = form.date;
     const pickupTime = form.time;
-    const groupVehicles = {
-      tempo: { label: "Tempo Traveller", passengers: 12, luggage: null },
-    };
-    const selectedVehicle = activeVehicles.find((item) => item.id === form.vehicle) || groupVehicles[form.vehicle];
+    const selectedVehicle = activeVehicles.find((item) => item.id === form.vehicle);
     if (!selectedVehicle) { setNotice("Choose a vehicle before requesting your quotation."); setBookingSaving(false); return; }
     if (Number(form.passengers) > selectedVehicle.passengers) {
       setNotice(`${selectedVehicle.label} seats up to ${selectedVehicle.passengers} passengers. Choose a suitable vehicle or reduce the passenger count.`);
@@ -953,21 +1057,18 @@ export default function App() {
       ...(service === "roundtrip" ? [`Return date: ${form.returnDate}`] : []),
       `Passengers: ${form.passengers}`,
       `Vehicle preference: ${selectedVehicle.label}`,
-      ...(fare ? [
-        `Estimated fare: ${money(fare.total)}`,
-        ...(fare.distanceKm != null ? [`Road distance: ${fare.distanceKm.toFixed(1)} km one way`, `Billed distance: ${fare.billedDistanceKm.toFixed(1)} km`] : []),
-        ...(fare.distanceKm != null && environment.googleMapsApiKey ? ["Road route data: Google Maps"] : []),
-        `Distance charges: ${money(fare.distanceCharge)}`,
-        `Hourly charges: ${money(fare.hourlyCharge)}`,
-        `Driver allowance: ${money(fare.driverAllowance)}`,
-        "Tolls: excluded; payable at actuals if applicable.",
-        "Parking: excluded; payable at actuals if applicable.",
-        "Waiting charges: excluded; confirm partner policy.",
-        "Taxes and other fees: not configured; confirm before booking.",
-        `Estimate details: ${fare.notes}`,
-        "Estimate only; final price subject to partner availability and quotation approval.",
+      ...(selectedRideFare ? [
+        `Estimated fare: ${money(selectedRideFare.total)}`,
+        ...(selectedRideFare.tollEstimateIncluded
+          ? ["Estimated total includes Google Maps route toll pricing using an India FASTag estimate; actual tolls may vary."]
+          : [service === "daily"
+            ? "Local ride estimate; any applicable FASTag tolls and interstate permits will be confirmed separately."
+            : service === "rentals"
+            ? "Hourly package estimate; route tolls are not included and need confirmation."
+            : "Route toll pricing is unavailable and not included; please confirm the complete quotation."]),
+        "Estimate only; final price subject to vehicle availability and quotation approval.",
       ] : ["Fare estimate: Not calculated; please provide a quotation."]),
-      ...(service === "rentals" ? [`Hours required: ${form.hours}`] : []),
+      ...(service === "rentals" ? [`Rental package: ${selectedRentalPackage.label} (${selectedRentalPackage.includedKm} km limit)`] : []),
       ...(["oneway", "roundtrip"].includes(service) ? [`Trip duration (days): ${form.tripDays}`] : []),
       `Name: ${form.name}`,
       `Phone: ${form.phone}`,
@@ -980,32 +1081,51 @@ export default function App() {
         type: "cab_booking", name: form.name, mobile: form.phone, consent: true, submissionId,
         data: {
           service, serviceName, pickup: form.pickup,
-          ...(environment.googleMapsApiKey ? {} : { pickupCoords: form.pickupCoords }),
+          ...(!environment.googleMapsApiKey && isValidCoordinates(form.pickupCoords) ? { pickupCoords: form.pickupCoords } : {}),
           destination: form.destination,
-          ...(environment.googleMapsApiKey ? {} : { destinationCoords: form.destinationCoords }),
+          ...(!environment.googleMapsApiKey && isValidCoordinates(form.destinationCoords) ? { destinationCoords: form.destinationCoords } : {}),
           departureMode, travelDate,
           ...(service === "roundtrip" ? { returnDate: form.returnDate } : {}),
           pickupTime, passengers: Number(form.passengers),
-          hours: service === "rentals" ? Number(form.hours) : null,
+          hours: service === "rentals" ? selectedRentalPackage.hours : null,
+          includedKm: service === "rentals" ? selectedRentalPackage.includedKm : null,
+          rentalPackage: service === "rentals" ? selectedRentalPackage.label : null,
           tripDays: ["oneway", "roundtrip"].includes(service) ? Number(form.tripDays) : null,
           vehicleId: form.vehicle, vehicleLabel: selectedVehicle.label, notes: form.notes,
-          estimatedFare: fare ? {
-            total: fare.total,
-            ...(environment.googleMapsApiKey ? {} : { distanceKm: fare.distanceKm, billedDistanceKm: fare.billedDistanceKm, notes: fare.notes }),
-            distanceCharge: fare.distanceCharge,
-            hourlyCharge: fare.hourlyCharge,
-            driverAllowance: fare.driverAllowance,
+          estimatedFare: selectedRideFare ? {
+            total: selectedRideFare.total,
+            tolls: selectedRideFare.tolls,
+            tollEstimateIncluded: selectedRideFare.tollEstimateIncluded,
+            ...(selectedRideFare.packageHours ? { packageHours: selectedRideFare.packageHours, includedKm: selectedRideFare.includedKm } : {}),
+            ...(selectedRideFare.distanceKm != null ? { distanceKm: selectedRideFare.distanceKm } : {}),
+            ...(selectedRideFare.billedDistanceKm != null ? { billedDistanceKm: selectedRideFare.billedDistanceKm } : {}),
+            distanceCharge: selectedRideFare.distanceCharge,
+            hourlyCharge: selectedRideFare.hourlyCharge,
+            driverAllowance: selectedRideFare.driverAllowance,
+            ...(selectedRideFare.ratePerKm != null ? { ratePerKm: selectedRideFare.ratePerKm } : {}),
+            ...(selectedRideFare.allowanceDays != null ? { allowanceDays: selectedRideFare.allowanceDays } : {}),
           } : null,
         },
       });
-      if (number) setWhatsappLink(`https://wa.me/${number}?text=${encodeURIComponent(`${lines.join("\n")}\n\nRequest reference: ${requestId}`)}`);
-      setNotice(`Your request has been saved${number ? ". You can also continue to WhatsApp" : "; WhatsApp is unavailable, but CabConnect has received it"}. This is not a confirmed booking.`);
+      const bookingReference = requestId.slice(0, 8).toUpperCase();
+      if (number) setWhatsappLink(`https://wa.me/${number}?text=${encodeURIComponent(`${lines.join("\n")}\n\nBooking reference: ${bookingReference}`)}`);
+      setBookingReceipt({ reference: bookingReference, whatsappAvailable: Boolean(number), hasEstimate: Boolean(selectedRideFare) });
       setSubmissionId(createSubmissionId());
     } catch (error) {
       setNotice(error.message || "We could not save your request. No booking enquiry was recorded; please try again.");
     } finally {
       setBookingSaving(false);
     }
+  }
+
+  function startAnotherBooking() {
+    setForm(initialForm);
+    setBookingStep(0);
+    setNotice("");
+    setWhatsappLink("");
+    setBookingReceipt(null);
+    setSubmissionId(createSubmissionId());
+    clearAllFares();
   }
 
   const hasBookingCategory = BOOKING_CATEGORIES.some(bookingCategoryEnabled);
@@ -1040,7 +1160,7 @@ export default function App() {
       <div className="top-strip">
         <div className="container top-strip-inner">
           <span>Chennai rides, made refreshingly simple</span>
-          <span className="top-contact"><span className="status-dot" /> Partner-operated commercial cabs · Manual confirmation</span>
+          <span className="top-contact"><span className="status-dot" /> Commercial cabs · Manual confirmation</span>
         </div>
       </div>
 
@@ -1107,7 +1227,7 @@ export default function App() {
             <div className="section-intro">
               <div className="eyebrow"><span className="eyebrow-line" /> START YOUR JOURNEY</div>
               <h2>Let's get you<br />there.</h2>
-              <p>Choose a sedan, SUV or Tempo Traveller for your trip, then get a clear estimate and personal confirmation.</p>
+              <p>Choose a sedan or SUV for your trip, then get a clear estimate and personal confirmation.</p>
               <div className="service-ride-panel" key={service} style={{ "--service-ride-image": `url(${serviceVisuals[service].image})` }}>
                 <img className="service-ride-image" src={serviceVisuals[service].image} alt={serviceVisuals[service].alt} />
                 <div className="service-ride-caption"><span>CHENNAI · {service === "rentals" ? "HOURLY RENTAL" : service === "daily" ? "DAILY RIDES" : "OUTSTATION"}</span><h3>{serviceVisuals[service].headline}</h3><p>{serviceVisuals[service].caption}</p></div>
@@ -1115,7 +1235,21 @@ export default function App() {
               <div className="booking-note"><span className="note-icon">i</span><span><strong>Transparent by design</strong><small>See a rate-based estimate, then confirm the final fare and vehicle availability with our team.</small></span></div>
             </div>
             <div className="booking-card">
-              <div className="booking-card-head"><div><span className="card-step">STEP {bookingStep + 1} OF 3 · REQUEST A RIDE</span><h3>Plan your Chennai ride</h3></div><span className="booking-step-counter">{bookingStep + 1}<small> / 3</small></span></div>
+              <div className={`booking-card-head${bookingReceipt ? " booking-card-head-success" : ""}`}><div><span className="card-step">{bookingReceipt ? "CABCONNECT · REQUEST RECEIVED" : `STEP ${bookingStep + 1} OF 2 · REQUEST A RIDE`}</span><h3>{bookingReceipt ? "Thanks, your request is in." : "Plan your Chennai ride"}</h3></div>{bookingReceipt && <span className="booking-step-counter booking-success-counter" aria-hidden="true">✓</span>}</div>
+              {bookingReceipt ? <RequestConfirmation
+                showHeading={false}
+                name={form.name}
+                noun="ride request"
+                description={bookingReceipt.hasEstimate
+                  ? `We’ll check ${confirmationVehicle?.label || "vehicle"} availability for your ${confirmationServiceName.toLowerCase()}${form.pickup ? ` from ${form.pickup}` : ""}${form.destination ? ` to ${form.destination}` : ""} on ${form.date} at ${form.time} for ${form.passengers} passenger${Number(form.passengers) === 1 ? "" : "s"}, then confirm your final quotation.`
+                  : "We received your request, but couldn't calculate a route or fare automatically. Our team will review your trip details and send you a quotation."}
+                reference={bookingReceipt.reference}
+                referenceLabel="Booking reference"
+                whatsappUrl={bookingReceipt.whatsappAvailable ? whatsappLink : ""}
+                whatsappLabel="Review request in WhatsApp"
+                disclaimer="This is a request, not a confirmed booking. We’ll contact you to confirm."
+                onStartAnother={startAnotherBooking}
+              /> : <>
               <div className="booking-service-tabs" role="tablist" aria-label="Choose ride category">
                 {bookingCategoryEnabled("daily") && <button type="button" role="tab" aria-selected={activeRideTab === "daily"} className={activeRideTab === "daily" ? "selected" : ""} onClick={() => chooseService("daily")}>Daily rides</button>}
                 {bookingCategoryEnabled("rentals") && <button type="button" role="tab" aria-selected={activeRideTab === "rentals"} className={activeRideTab === "rentals" ? "selected" : ""} onClick={() => chooseService("rentals")}>Hourly Rental</button>}
@@ -1123,7 +1257,7 @@ export default function App() {
               </div>
               {activeRideTab === "outstation" && <div className="outstation-trip-tabs" role="group" aria-label="Outstation journey type">{bookingCategoryEnabled("oneway") && <button type="button" aria-pressed={service === "oneway"} className={service === "oneway" ? "selected" : ""} onClick={() => chooseService("oneway")}>One way</button>}{bookingCategoryEnabled("roundtrip") && <button type="button" aria-pressed={service === "roundtrip"} className={service === "roundtrip" ? "selected" : ""} onClick={() => chooseService("roundtrip")}>Round trip</button>}</div>}
               <ol className="booking-wizard-progress" aria-label="Booking progress">
-                {["Your trip", "Your details", "Review & send"].map((label, index) => (
+                {["Your trip & fare", "Your details"].map((label, index) => (
                   <li key={label}>
                     <button type="button" className={`${bookingStep === index ? "current" : ""} ${bookingStep > index ? "complete" : ""}`} aria-current={bookingStep === index ? "step" : undefined} disabled={index > bookingStep} onClick={() => setBookingStep(index)}>
                       <span>{bookingStep > index ? "✓" : index + 1}</span>{label}
@@ -1138,7 +1272,7 @@ export default function App() {
                 <section className="booking-main-column" aria-label="Trip details">
                 <div className="booking-trip-fields">
                   <div className="booking-route-fields">
-                    <AddressAutocomplete id="booking-pickup" className="booking-location-field" label="From" required value={form.pickup} coords={form.pickupCoords} onChange={(value, coordinates) => update("pickup", value, coordinates)} onMapPick={(value, coordinates) => update("pickup", value, coordinates)} placeholder="Pickup area or landmark" searchContext="Chennai, Tamil Nadu" showMap={false} showCurrentLocation />
+                    <AddressAutocomplete id="booking-pickup" className="booking-location-field" label="From" required value={form.pickup} coords={form.pickupCoords} onChange={(value, coordinates) => update("pickup", value, coordinates)} onMapPick={(value, coordinates) => update("pickup", value, coordinates)} placeholder="Pickup area or landmark" searchContext="Chennai, Tamil Nadu" showCurrentLocation showMap={false} />
                     <AddressAutocomplete id="booking-destination" className="booking-location-field" label={<>To {service === "rentals" && <small>(optional)</small>}</>} required={service !== "rentals"} value={form.destination} coords={form.destinationCoords} onChange={(value, coordinates) => update("destination", value, coordinates)} onMapPick={(value, coordinates) => update("destination", value, coordinates)} placeholder="Drop-off area or landmark" searchContext={service === "daily" ? "Chennai, Tamil Nadu" : ""} showMap={false} />
                   </div>
                   <div className={`booking-schedule-row${service === "roundtrip" ? " has-return-date" : ""}`}>
@@ -1146,32 +1280,46 @@ export default function App() {
                     {service === "roundtrip" && <label className="field"><span>Return date <b>*</b></span><input id="booking-return-date" type="date" min={form.date || today} required value={form.returnDate} onChange={(e) => update("returnDate", e.target.value)} /></label>}
                     <label className="field"><span>Pickup time <b>*</b></span><input id="booking-time" type="time" required value={form.time} onChange={(e) => update("time", e.target.value)} /></label>
                   </div>
-                  <label className="field booking-passenger-field"><span>Passengers</span><select value={form.passengers} onChange={(e) => update("passengers", e.target.value)}>{Array.from({ length: 12 }, (_, index) => String(index + 1)).map((n) => <option key={n} value={n}>{n} passenger{n === "1" ? "" : "s"}</option>)}</select></label>
+                  <label className="field booking-passenger-field"><span>Passengers</span><select value={form.passengers} onChange={(e) => update("passengers", e.target.value)}>{Array.from({ length: 6 }, (_, index) => String(index + 1)).map((n) => <option key={n} value={n}>{n} passenger{n === "1" ? "" : "s"}</option>)}</select></label>
                   {(service === "rentals" || isOutstation) && <div className="booking-trip-extras">
-                    {service === "rentals" && <label className="field"><span>Hours required</span><select value={form.hours} onChange={(e) => update("hours", e.target.value)}>{["2","3","4","6","8","10","12"].map((n) => <option key={n} value={n}>{n} hours</option>)}</select></label>}
+                    {service === "rentals" && <>
+                      <label className="field"><span>Package (hours &amp; km limit)</span><select value={selectedRentalPackage.id} onChange={(e) => update("rentalPackage", e.target.value)}>{rentalPackages.map((pkg) => <option key={pkg.id} value={pkg.id}>{pkg.label}</option>)}</select></label>
+                      <p className="rental-package-note">Package includes the selected hours and kilometres. Extra time or distance, tolls and parking may cost extra; final charges are confirmed before booking.</p>
+                    </>}
                     {service === "oneway" && <label className="field"><span>Trip duration</span><select value={form.tripDays} onChange={(e) => update("tripDays", e.target.value)}>{["1","2","3","4","5","7","10","14"].map((n) => <option key={n} value={n}>{n} day{n === "1" ? "" : "s"}</option>)}</select></label>}
                   </div>}
                   <fieldset className="ride-vehicle-picker" aria-describedby="ride-vehicle-note">
                     <legend>Choose your ride</legend>
-                    <p id="ride-vehicle-note">Vehicle availability and final fare are confirmed by our team.</p>
+                    <p id="ride-vehicle-note">
+                      {fareCalculationPending
+                        ? "Calculating route fares…"
+                        : allFaresError
+                          ? "A complete fare is unavailable for this route. You can continue with a manual quotation."
+                          : "Select your route to see vehicle prices. The final fare is confirmed by our team."}
+                    </p>
                     <div className="ride-vehicle-list">
                       {activeVehicles.map((vehicle) => (
                         <label className={`ride-vehicle-card ${form.vehicle === vehicle.id ? "selected" : ""}`} key={vehicle.id}>
-                          <input type="radio" name="bookingVehicle" value={vehicle.id} required checked={form.vehicle === vehicle.id} onChange={(e) => update("vehicle", e.target.value)} />
-                          <span className="ride-vehicle-copy"><strong>{vehicle.label}</strong></span>
+                          <input type="radio" name="bookingVehicle" value={vehicle.id} required checked={form.vehicle === vehicle.id} disabled={Number(form.passengers) > vehicle.passengers} onChange={(e) => update("vehicle", e.target.value)} />
+                          <span className="ride-vehicle-copy">
+                            <strong>{vehicle.label}</strong>
+                            <small>{Number(form.passengers) > vehicle.passengers ? `Seats up to ${vehicle.passengers}` : "Available on request"}</small>
+                          </span>
+                          <span className="ride-vehicle-price" aria-live="polite">
+                            {fareCalculationPending ? "Calculating…" : allFares[vehicle.id] ? money(allFares[vehicle.id].total) : allFaresError ? "Manual quote" : hasFareRoute ? "Manual quote" : "Enter route"}
+                          </span>
                           <span className="ride-vehicle-indicator" aria-hidden="true" />
                         </label>
                       ))}
-                      <label className={`ride-vehicle-card ${form.vehicle === "tempo" ? "selected" : ""}`}>
-                        <input type="radio" name="bookingVehicle" value="tempo" required checked={form.vehicle === "tempo"} onChange={(e) => update("vehicle", e.target.value)} />
-                        <span className="ride-vehicle-copy"><strong>Tempo Traveller</strong><small>Group travel · Up to 12 passengers · Manual quote</small></span>
-                        <span className="ride-vehicle-indicator" aria-hidden="true" />
-                      </label>
                     </div>
+                    {allFaresError && <p className="fare-error" role="alert">{allFaresError}</p>}
+                    {!allFaresError && !fareCalculationPending && Object.keys(allFares).length > 0 && selectedRideFare && !selectedRideFare.tollEstimateIncluded && isOutstation && (
+                      <p className="fare-help" role="status">Toll pricing is unavailable for this route, so the displayed estimate does not include tolls. Choose manual quote for an all-in price.</p>
+                    )}
                   </fieldset>
                 </div>
                 </section>
-                <div className="booking-step-actions"><span className="booking-secure-note">No payment required to request a quote</span><button className="booking-next-button" type="button" onClick={advanceBookingStep}>Continue <span>→</span></button></div>
+                <div className="booking-step-actions"><span className="booking-secure-note">No payment required to request a quote</span><button className="booking-next-button" type="button" onClick={advanceBookingStep} disabled={fareCalculationPending}>Continue <span>→</span></button></div>
                 </section>}
                 {bookingStep === 1 && <section className="booking-wizard-stage" aria-labelledby="booking-contact-heading">
                 <h4 id="booking-contact-heading" tabIndex={-1} ref={bookingStageRef}>Your contact details</h4>
@@ -1181,54 +1329,27 @@ export default function App() {
                   <label className="field"><span>Mobile number <b>*</b></span><input id="booking-phone" required type="tel" inputMode="numeric" pattern="[6-9][0-9]{9}" autoComplete="tel-national" value={form.phone} onChange={(e) => update("phone", e.target.value)} placeholder="10-digit mobile number" title="Enter a valid 10-digit Indian mobile number" /></label>
                   <label className="field field-full"><span>Anything else? <small>(optional)</small></span><textarea rows="3" value={form.notes} onChange={(e) => update("notes", e.target.value)} placeholder="Luggage, flight number, accessibility needs, or other requests…" /></label>
                 </div>
-                <div className="booking-step-actions"><button className="booking-back-button" type="button" onClick={() => setBookingStep(0)}>← Back to trip</button><button className="booking-next-button" type="button" onClick={advanceBookingStep}>Review request <span>→</span></button></div>
-                </section>}
-                {bookingStep === 2 && <section className="booking-wizard-stage booking-review-stage" aria-labelledby="booking-review-heading">
-                <h4 id="booking-review-heading" tabIndex={-1} ref={bookingStageRef}>Review your ride request</h4>
-                <p className="booking-stage-hint">Check the trip details before sending. Your ride is only confirmed after our team contacts you.</p>
-                <dl className="booking-review-summary">
-                  {[
-                    ["Service", services.find((item) => item.id === service)?.title || "Cab ride"],
-                    ["Pickup", form.pickup],
-                    ["Destination", form.destination || "Hourly local hire"],
-                    ["Travel date", form.date],
-                    ...(service === "roundtrip" ? [["Return date", form.returnDate]] : []),
-                    ["Pickup time", form.time],
-                    ["Passengers", form.passengers],
-                    ["Vehicle", activeVehicles.find((item) => item.id === form.vehicle)?.label || (form.vehicle === "tempo" ? "Tempo Traveller" : "Vehicle")],
-                    ...(service === "rentals" ? [["Duration", `${form.hours} hours`]] : []),
-                    ...(["oneway", "roundtrip"].includes(service) ? [["Trip duration", `${form.tripDays} day${form.tripDays === "1" ? "" : "s"}`]] : []),
-                    ["Contact", form.name],
-                    ["Mobile", form.phone],
-                  ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-                </dl>
-                <div className="fare-calculator">
-                  <div className="fare-calculator-head"><div><span className="card-step">OPTIONAL · ESTIMATED FARE</span><h3>Want a fare estimate?</h3></div><span className="fare-calculator-icon">₹</span></div>
-                  <p className="fare-help">Get an indicative estimate from the route and selected vehicle. The team confirms availability and final fare before booking.</p>
-                  <button className="button fare-calculate-button" type="button" onClick={calculateFare} disabled={fareLoading}>{fareLoading ? "Calculating route…" : fare ? "Recalculate estimate" : "Calculate estimate"} <span>↗</span></button>
-                  {fareError && <div className="fare-error" role="alert">{fareError}</div>}
-                  {fare && <div className="fare-result" aria-live="polite">
-                    <div className="fare-result-top"><span>Indicative estimate</span><strong>{money(fare.total)}</strong></div>
-                    {fare.distanceKm != null && <div className="fare-breakdown-row"><span>Road distance (one way)</span><strong>{fare.distanceKm.toFixed(1)} km</strong></div>}
-                    {fare.distanceKm != null && environment.googleMapsApiKey && <small className="map-provider-attribution">Road route data: Google Maps</small>}
-                    {fare.distanceKm != null && <div className="fare-breakdown-row"><span>Distance charge ({fare.billedDistanceKm.toFixed(1)} billed km)</span><strong>{money(fare.distanceCharge)}</strong></div>}
-                    {fare.includedKm != null && <div className="fare-breakdown-row"><span>Included distance in package</span><strong>{fare.includedKm} km</strong></div>}
-                    <div className="fare-breakdown-row"><span>{fare.packageHours ? `Local package (${fare.packageHours} hours)` : "Hourly charge"}</span><strong>{money(fare.hourlyCharge)}</strong></div>
-                    <div className="fare-breakdown-row"><span>Driver allowance</span><strong>{money(fare.driverAllowance)}</strong></div>
-                    <div className="fare-breakdown-row excluded"><span>Tolls</span><strong>Excluded; actuals extra</strong></div>
-                    <div className="fare-breakdown-row excluded"><span>Parking</span><strong>Excluded; actuals extra</strong></div>
-                    <div className="fare-breakdown-row excluded"><span>Waiting charges</span><strong>Excluded; confirm policy</strong></div>
-                    <div className="fare-breakdown-row excluded"><span>Taxes and other fees</span><strong>Not configured</strong></div>
-                    <p>{fare.notes}</p>
-                    <p className="fare-disclaimer">Estimate only; excluded items are not included. Partner availability, final fare and actual expenses are confirmed before booking.</p>
-                  </div>}
+                <div className="booking-fare-confirmation" aria-live="polite">
+                  <div><span className="card-step">YOUR TRIP</span><strong>{selectedRide?.label || "Choose a vehicle"}</strong><small>{form.pickup} → {form.destination || "Hourly local hire"}</small></div>
+                  {selectedRideFare
+                    ? <div className="booking-fare-confirmation-price"><span>Estimated total</span><strong>{money(selectedRideFare.total)}</strong><small>{selectedRideFare.tollEstimateIncluded ? "Estimated route tolls included" : service === "daily" ? "Local ride fare estimate" : service === "rentals" ? "Tolls depend on your final itinerary" : "Tolls not included; final quote required"}</small></div>
+                    : <div className="booking-fare-confirmation-price"><span>Fare</span><strong>Manual quote</strong><small>Our team will confirm the full price</small></div>}
                 </div>
-                <div className="booking-step-actions booking-submit-actions"><button className="booking-back-button" type="button" onClick={() => setBookingStep(1)}>← Edit contact</button><button className="button button-submit" type="submit" disabled={bookingSaving}>{bookingSaving ? "Sending request…" : "Send ride request"} <span>→</span></button></div>
+                {selectedRideFare && isOutstation && <div className="booking-fare-breakdown" aria-label="Outstation fare breakdown">
+                  <div><span>Distance charge</span><strong>{Math.round(selectedRideFare.billedDistanceKm).toLocaleString("en-IN")} km × {money(selectedRideFare.ratePerKm)}/km · {money(selectedRideFare.distanceCharge)}</strong></div>
+                  {selectedRideFare.billedDistanceKm > selectedRideFare.distanceKm && <div><span>Minimum distance</span><strong>{Math.round(selectedRideFare.billedDistanceKm).toLocaleString("en-IN")} km billed for this trip</strong></div>}
+                  <div><span>Driver allowance</span><strong>{selectedRideFare.allowanceDays ? `${money(selectedRideFare.driverAllowance / selectedRideFare.allowanceDays)} × ${selectedRideFare.allowanceDays} day${selectedRideFare.allowanceDays === 1 ? "" : "s"} · ` : ""}{money(selectedRideFare.driverAllowance)}</strong></div>
+                  <div><span>Tolls</span><strong>{selectedRideFare.tollEstimateIncluded ? `${money(selectedRideFare.tolls)} estimated, included` : "Not included; charged as applicable"}</strong></div>
+                  <p>Waiting, parking, permits, night or hill charges are not included unless shown in your confirmed quote.</p>
+                </div>}
+                <div className="booking-step-actions"><button className="booking-back-button" type="button" onClick={() => setBookingStep(0)}>← Back to trip</button><button className="button button-submit" type="submit" disabled={bookingSaving}>{bookingSaving ? "Sending request…" : "Send ride request"} <span>→</span></button></div>
                 <p className="form-legal">Sending a request does not confirm a booking. CabConnect will contact you to confirm availability and the final quotation.</p>
                 {whatsappLink && <a className="booking-whatsapp-followup" href={whatsappLink} target="_blank" rel="noreferrer">Continue to WhatsApp ↗</a>}
                 {notice && <div className="form-notice" role="status">{notice}</div>}
                 </section>}
               </form>
+              <p className="booking-extra-cost-note"><strong>Please note:</strong> Outstation estimates include the configured distance rate and driver allowance. Tolls, parking, waiting, night, hill and interstate permit charges are included only when shown in the breakdown; otherwise, our team will confirm applicable charges with your final quote.</p>
+              </>}
             </div>
           </div>
         </section>}
@@ -1240,7 +1361,7 @@ export default function App() {
             <div><div className="eyebrow"><span className="eyebrow-line" /> EASY AS ONE, TWO, THREE</div><h2>A better ride<br /><em>starts here.</em></h2><p className="how-intro">No complicated checkout. No mystery fare. Just a straightforward request and a real person to confirm the details.</p></div>
             <div className="steps">
               <div className="step"><span className="step-no">01</span><div><h3>Tell us your plan</h3><p>Choose your trip type, pickup, destination and timing.</p></div><span className="step-symbol">↗</span></div>
-              <div className="step"><span className="step-no">02</span><div><h3>Get a personal quote</h3><p>Our team checks availability with partner commercial vehicles.</p></div><span className="step-symbol">₹</span></div>
+              <div className="step"><span className="step-no">02</span><div><h3>Get a personal quote</h3><p>Our team checks vehicle availability and shares a quote.</p></div><span className="step-symbol">₹</span></div>
               <div className="step"><span className="step-no">03</span><div><h3>Confirm your booking</h3><p>Review the quote and confirm directly with our team on WhatsApp.</p></div><span className="step-symbol">✓</span></div>
             </div>
           </div>
@@ -1251,9 +1372,9 @@ export default function App() {
             <div className="home-trust-copy">
               <span className="eyebrow">YOUR JOURNEY, WITH CARE</span>
               <h2 id="home-trust-title">Your peace of mind<br /><em>comes first.</em></h2>
-              <p>Clear estimates, reviewed partner information and direct confirmation help you know what to expect before your ride.</p>
+              <p>Clear estimates, reviewed driver and vehicle information, and direct confirmation help you know what to expect before your ride.</p>
               <div className="home-trust-grid">
-                <article><span aria-hidden="true">✓</span><div><h3>Partner details reviewed</h3><p>Driver and vehicle applications are reviewed by the CabConnect team.</p></div></article>
+                <article><span aria-hidden="true">✓</span><div><h3>Driver and vehicle details reviewed</h3><p>Driver applications and vehicle details are reviewed by the CabConnect team.</p></div></article>
                 <article><span aria-hidden="true">↗</span><div><h3>Human-confirmed rides</h3><p>Your request is not a booking until availability and the final quote are confirmed.</p></div></article>
                 <article><span aria-hidden="true">₹</span><div><h3>Estimates explained</h3><p>Review indicative fares and see which trip costs may be extra.</p></div></article>
                 <article><span aria-hidden="true">◉</span><div><h3>Direct support</h3><p>Contact the team with questions and follow up on your request.</p></div></article>
@@ -1271,7 +1392,7 @@ export default function App() {
             <div className="service-guidance-heading"><span className="eyebrow">CLEAR BEFORE YOU TRAVEL</span><h2 id="service-guidance-title">Know what to expect.</h2><p>Every request is reviewed by our team. We share availability, final fare, and any applicable trip terms before you confirm.</p></div>
             <div className="service-guidance-grid">
               <article><span aria-hidden="true">⌖</span><h3>Where we serve</h3><p>Chennai city rides and outstation journeys. Other pickup areas and destinations can be checked with our team.</p></article>
-              <article><span aria-hidden="true">₹</span><h3>What the estimate covers</h3><p>Fare estimates show their included distance, driver allowance, and exclusions. Tolls, parking, waiting, and other unconfigured charges are confirmed separately.</p></article>
+              <article><span aria-hidden="true">₹</span><h3>What the estimate covers</h3><p>Fare estimates show one indicative total based on our configured rates. Route tolls are excluded when toll pricing is unavailable, and the final fare is confirmed before booking.</p></article>
               <article><span aria-hidden="true">↻</span><h3>Changes or cancellations</h3><p>Ask our team about change and cancellation terms before confirming. Any terms that apply are shared with your final quotation.</p></article>
             </div>
             <a className="service-guidance-contact" href={supportWhatsAppUrl} target="_blank" rel="noreferrer">Ask us on WhatsApp <span aria-hidden="true">↗</span></a>

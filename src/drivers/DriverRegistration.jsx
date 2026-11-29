@@ -7,6 +7,7 @@ import { supabaseConfigured } from "../lib/supabase";
 import { submitDriverApplication } from "../services/driverApplicationService";
 import { limitPhoneDigits } from "../utils/phoneInput.js";
 import PageMeta from "../components/PageMeta.jsx";
+import RequestConfirmation from "../components/RequestConfirmation.jsx";
 import "./driverRegistration.css";
 import "./driverRegistrationPage.css";
 
@@ -145,6 +146,12 @@ export default function DriverRegistration({ whatsappNumber }) {
     }
   }
 
+  function startAnotherApplication() {
+    setForm({ ...initialDriverApplication });
+    setErrors({}); setReview(false); setOptionalDetailsOpen(false); setSaveError(""); setApplicationId(""); setWebsite("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   const summary = [
     ["Full name", form.fullName], ["Mobile", form.mobile],
     ["WhatsApp", form.useMobileForWhatsApp ? `Same as mobile (${form.mobile})` : form.whatsapp],
@@ -184,13 +191,17 @@ export default function DriverRegistration({ whatsappNumber }) {
     <section className="driver-form-section driver-registration-page" id="driver-application">
       <div className="container driver-form-layout">
         <div className="driver-form-card">
-          {applicationId ? <section className="driver-review" aria-labelledby="driver-success-title">
-            <span className="driver-step">APPLICATION SAVED</span><h2 id="driver-success-title">Thank you, {form.fullName.trim()}.</h2>
-            <p className="driver-review-intro" role="status">Your application has been saved successfully. Our authorised team can now review it and contact you.</p>
-            <div className="driver-application-reference"><span>Application reference</span><strong>{applicationId}</strong></div>
-            <div className="driver-consent-note">Your application is under review. This confirmation does not guarantee selection or employment.</div>
-            {whatsappUrl && <div className="driver-review-actions"><a className="driver-submit" href={whatsappUrl} target="_blank" rel="noreferrer">Contact CabConnect on WhatsApp <span aria-hidden="true">↗</span></a></div>}
-          </section> : review ? <section className="driver-review" aria-labelledby="driver-review-title" data-driver-reveal>
+          {applicationId ? <RequestConfirmation
+            name={form.fullName.trim()}
+            noun="driver application"
+            description={`Your ${form.experienceYears}-year driving experience, ${form.preferredWorkType.toLowerCase()} ${form.preferredShift.toLowerCase()} preference and ${form.cityArea} service area are saved for recruitment review.`}
+            reference={applicationId}
+            referenceLabel="Application reference"
+            whatsappUrl={whatsappUrl}
+            whatsappLabel="Review application in WhatsApp"
+            disclaimer="Our team will contact you about your application. Submission does not guarantee selection or employment."
+            onStartAnother={startAnotherApplication}
+          /> : review ? <section className="driver-review" aria-labelledby="driver-review-title" data-driver-reveal>
             <span className="driver-step">02 / REVIEW APPLICATION</span><h2 id="driver-review-title">Check your details</h2><p className="driver-review-intro">Confirm to securely submit this driver application to CabConnect for review.</p>
             <dl className="driver-summary">{summary.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
             <div className="driver-consent-note">You consented to be contacted about this application. Your details are shared with authorised CabConnect administrators for recruitment review.</div>

@@ -8,7 +8,7 @@ type Table<Row extends Record<string, unknown>, Insert extends Record<string, un
 };
 
 export type CustomerRequestType = "cab_booking" | "tour_quote" | "temple_tour" | "cab_attachment";
-export type CustomerRequestStatus = "New" | "Reviewing" | "Quoted" | "Contacted" | "Confirmed" | "Rejected" | "Completed";
+export type CustomerRequestStatus = "New" | "Reviewing" | "Quoted" | "Contacted" | "On hold" | "Approved" | "Cancelled" | "Confirmed" | "Rejected" | "Completed";
 export type DriverApplicationStatus = "New" | "Reviewing" | "Shortlisted" | "Contacted" | "Rejected" | "Hired";
 
 export type CustomerRequestRow = {
@@ -69,6 +69,10 @@ export type FarePricingRules = {
     oneWayMinimumKm: number;
     roundTripMinimumKmPerDay: number;
     localKmPerHour: number;
+    /** Minimum fare floor for daily city rides (₹). */
+    minCityFare?: number;
+    /** Minimum billable distance for a daily city ride (km). */
+    dailyMinimumKm?: number;
   };
   vehicles: Record<"dzire" | "ertiga", {
     perKm: number;

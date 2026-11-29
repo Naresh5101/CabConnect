@@ -13,3 +13,11 @@ test("sets the requesting origin for approved CORS requests and rejects unknown 
   assert.equal(corsHeadersForOrigin("https://unapproved.example", "https://cabconnect.example")["Access-Control-Allow-Origin"], undefined);
   assert.equal(isAllowedOrigin("https://unapproved.example", "https://cabconnect.example"), false);
 });
+
+test("allows dynamically selected Vite ports only on local loopback", () => {
+  assert.equal(isAllowedOrigin("http://127.0.0.1:5177"), true);
+  assert.equal(isAllowedOrigin("http://localhost:4173"), true);
+  assert.equal(isAllowedOrigin("http://192.168.1.20:5177"), false);
+  assert.equal(isAllowedOrigin("https://127.0.0.1:5177"), false);
+  assert.equal(isAllowedOrigin("http://localhost:5177/path"), false);
+});
