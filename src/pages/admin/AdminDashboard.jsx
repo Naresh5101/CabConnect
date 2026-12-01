@@ -51,7 +51,7 @@ const BOOKING_CATEGORY_ITEMS = [
   ["daily", "Daily rides", "Chennai point-to-point bookings"],
   ["rentals", "Hourly Rental", "Book a cab by the hour"],
   ["oneway", "Outstation one way", "One-way journeys outside Chennai"],
-  ["roundtrip", "Outstation return", "Outstation bookings with return travel"],
+  ["roundtrip", "Outstation round trip", "Outbound journeys with return travel"],
 ];
 
 export default function DriverAdmin({ pageSettings = {}, bookingCategories = {}, unpublishedTempleIds = [], bookingSettingsReady = false, bookingSettingsMessage = "", onPageSettingEnabledChange = () => {}, onBookingCategoryEnabledChange = () => {}, onTemplePublishedChange = async () => {} }) {
@@ -259,6 +259,8 @@ export default function DriverAdmin({ pageSettings = {}, bookingCategories = {},
     "cab-outstation-roundtrip": requests.filter((item) => item.request_type === "cab_booking" && item.status === "New" && getAdminRequestCategory(item) === "Outstation · Return").length,
     "cab-rentals": requests.filter((item) => item.request_type === "cab_booking" && item.status === "New" && getAdminRequestCategory(item) === "Hourly Rental").length,
     enquiries: requests.filter((item) => item.request_type === "tour_quote" && item.status === "New").length,
+    "temple-tours": requests.filter((item) => item.request_type === "temple_tour" && item.status === "New").length,
+    attachments: requests.filter((item) => item.request_type === "cab_attachment" && item.status === "New").length,
   };
   const newDrivers = applications.filter((item) => item.status === "New").length;
   const attachmentRequests = requests.filter((item) => item.request_type === "cab_attachment");
@@ -274,7 +276,9 @@ export default function DriverAdmin({ pageSettings = {}, bookingCategories = {},
   const isRequestSection = REQUEST_SECTIONS.has(section) || Boolean(CAB_SERVICE_SECTIONS[section]);
   const sectionError = isRequestSection || section === "attachments" ? dataErrors.requests : section === "drivers" ? dataErrors.drivers : section === "packages" ? dataErrors.packages : "";
   const visibleCount = isRequestSection ? sectionRequestRows.length : section === "drivers" ? filteredApplications.length : section === "attachments" ? filteredAttachments.length : section === "packages" ? filteredPackages.length : 0;
-  const pageTitle = section === "overview" ? "Good morning." : SECTION_ITEMS.find(([id]) => id === section)?.[1];
+  const hourOfDay = new Date().getHours();
+  const greeting = hourOfDay < 12 ? "Good morning." : hourOfDay < 17 ? "Good afternoon." : "Good evening.";
+  const pageTitle = section === "overview" ? greeting : SECTION_ITEMS.find(([id]) => id === section)?.[1];
   const requestSectionTitle = CAB_SERVICE_LABELS[section] || REQUEST_LABELS[REQUEST_SECTION_TYPES[section]];
   const pageDescription = section === "overview" ? "Here’s what’s happening across your CabConnect business." : section === "attachments" ? "Review vehicle owner details, fleet information and attachment requests." : isRequestSection ? `Review ${requestSectionTitle.toLowerCase()} with the customer, trip and quote details together.` : section === "drivers" ? "Review, contact and manage driver hiring applications." : section === "reports" ? "Explore summaries calculated from submitted customer and driver records." : section === "pricing" ? "Manage the database-backed rates used by future fare estimates." : section === "settings" ? "Manage local booking availability and review administrator access for this workspace." : "Create, edit and publish the tour catalogue shown on your website.";
   return <AdminWorkspace section={section} items={SECTION_ITEMS} localPreview={localAdminPreview} accountLabel={accountLabel} newRequests={newRequests} loading={loading} onNavigate={(id) => { setSection(id); setSelectedId(""); setSearch(""); setStatus(""); setPage(1); }} onRefresh={() => void loadAll()} onSignOut={() => void signOut()}>

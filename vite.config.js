@@ -88,5 +88,18 @@ export default defineConfig(({ mode }) => {
   const siteUrl = (env.VITE_SITE_URL || defaultSiteUrl).replace(/\/$/, '')
   return {
     plugins: [react(), tourSeoPages(siteUrl)],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return undefined
+            if (id.includes('leaflet')) return 'leaflet'
+            if (id.includes('@supabase')) return 'supabase'
+            if (id.includes('react-dom') || id.includes('/react/') || id.includes('scheduler')) return 'react-vendor'
+            return 'vendor'
+          },
+        },
+      },
+    },
   }
 })

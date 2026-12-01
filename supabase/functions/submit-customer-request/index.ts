@@ -8,13 +8,21 @@ const isObject = (value: unknown): value is Record<string, unknown> => Boolean(v
 const isIntegerBetween = (value: unknown, min: number, max: number) => Number.isInteger(Number(value)) && Number(value) >= min && Number(value) <= max;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const oneLine = (value: unknown) => String(value ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim();
+const time12h = (value: unknown) => {
+  const raw = oneLine(value);
+  const match = raw.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (!match) return raw;
+  const hours = Number(match[1]);
+  if (!Number.isFinite(hours) || hours > 23) return raw;
+  return `${hours % 12 || 12}:${match[2]} ${hours >= 12 ? "PM" : "AM"}`;
+};
 
 function whatsappEnquiryDetails(type: string, data: Record<string, unknown>, requestId: string) {
   const details: string[] = [`Reference: ${requestId}`];
   if (type === "cab_booking") {
     details.push(`Service: ${oneLine(data.service)}`, `Pickup: ${oneLine(data.pickup)}`);
     if (data.destination) details.push(`Destination: ${oneLine(data.destination)}`);
-    details.push(`Date/time: ${oneLine(data.travelDate)} ${oneLine(data.pickupTime)}`, `Passengers: ${oneLine(data.passengers)}`, `Vehicle: ${oneLine(data.vehicleLabel)}`);
+    details.push(`Date/time: ${oneLine(data.travelDate)} ${time12h(data.pickupTime)}`, `Passengers: ${oneLine(data.passengers)}`, `Vehicle: ${oneLine(data.vehicleLabel)}`);
   } else if (type === "tour_quote") {
     details.push(`Tour: ${oneLine(data.destination)}`, `Pickup: ${oneLine(data.pickup)}`, `Date: ${oneLine(data.travelDate)}`,
       `Travellers/days: ${oneLine(data.travellers)}/${oneLine(data.days)}`, `Vehicle: ${oneLine(data.vehicle)}`, `Trip: ${oneLine(data.tripType)}`);

@@ -3,16 +3,14 @@ import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "rea
 import "leaflet/dist/leaflet.css";
 import "./App.css";
 import "./partner.css";
-import TempleTours from "./temples/TempleTours.jsx";
-import DriverRegistration from "./drivers/DriverRegistration.jsx";
-import DriverAdmin from "./pages/admin/AdminDashboard.jsx";
-import CabAttachment from "./drivers/CabAttachment.jsx";
 import WhatsAppWidget from "./components/WhatsAppWidget.jsx";
 import RequestConfirmation from "./components/RequestConfirmation.jsx";
+import PageMeta from "./components/PageMeta.jsx";
 import { createSubmissionId } from "./lib/supabase";
 import { submitCustomerRequest } from "./services/customerRequestService";
 import { fetchPageSettings, savePageSetting, fetchBookingCategories, saveBookingCategory, fetchUnpublishedTempleIds, saveUnpublishedTempleIds } from "./services/siteSettingsService";
 import { isCabAttachmentPath, isDriverAdminPath, isDriverRegisterPath, isTourPath } from "./app/routes";
+import { formatTime12h, joinTime12h, splitTime12h } from "./utils/timeFormat.js";
 import { getDisabledPageName } from "./app/pageAvailability.js";
 import { environment } from "./config/environment";
 import { temples } from "./temples/templeData.js";
@@ -32,6 +30,10 @@ import TempleToursIntro from "./temples/TempleToursIntro.jsx";
 import TourPackagesIntro from "./tours/TourPackagesIntro.jsx";
 import ServiceLandingPage, { ServiceLandingLinks } from "./seo/ServiceLandingPage.jsx";
 import { getServiceLandingPage } from "./seo/serviceLandingPages.js";
+const TempleTours = lazy(() => import("./temples/TempleTours.jsx"));
+const DriverRegistration = lazy(() => import("./drivers/DriverRegistration.jsx"));
+const DriverAdmin = lazy(() => import("./pages/admin/AdminDashboard.jsx"));
+const CabAttachment = lazy(() => import("./drivers/CabAttachment.jsx"));
 const TourPackages = lazy(() => import("./tours/TourPackages.jsx"));
 const KodaikanalTour = lazy(() => import("./pages/tours/KodaikanalTour.jsx"));
 
@@ -784,7 +786,7 @@ export default function App() {
   const [bookingStep, setBookingStep] = useState(0);
   const bookingFormRef = useRef(null);
   const bookingStageRef = useRef(null);
-  const hasMovedBookingStage = useRef(false);
+  const lastBookingStepRef = useRef(bookingStep);
   // Per-vehicle fares shown on vehicle cards (Ola/Uber style)
   const [allFares, setAllFares] = useState({});
   const [allFaresLoading, setAllFaresLoading] = useState(false);
@@ -809,10 +811,8 @@ export default function App() {
   const allFaresRequestRef = useRef(0);
 
   useEffect(() => {
-    if (!hasMovedBookingStage.current) {
-      hasMovedBookingStage.current = true;
-      return;
-    }
+    if (lastBookingStepRef.current === bookingStep) return;
+    lastBookingStepRef.current = bookingStep;
     bookingStageRef.current?.focus({ preventScroll: true });
     if (window.matchMedia("(max-width: 700px)").matches) {
       bookingStageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -828,6 +828,7 @@ export default function App() {
     [rentalPackages, form.rentalPackage, form.hours],
   );
   const selectedRideFare = allFares[form.vehicle] || null;
+  const timeParts = splitTime12h(form.time);
   const selectedRide = activeVehicles.find((vehicle) => vehicle.id === form.vehicle);
   const hasFareRoute = service === "rentals"
     ? form.pickup.trim().length > 0
@@ -1053,7 +1054,7 @@ export default function App() {
       `Service: ${serviceName}`,
       `Pickup: ${form.pickup}`,
       `Destination: ${form.destination || "Not specified"}`,
-      `Departure: ${travelDate} at ${pickupTime}`,
+      `Departure: ${travelDate} at ${formatTime12h(pickupTime)}`,
       ...(service === "roundtrip" ? [`Return date: ${form.returnDate}`] : []),
       `Passengers: ${form.passengers}`,
       `Vehicle preference: ${selectedVehicle.label}`,
@@ -1131,7 +1132,7 @@ export default function App() {
   const hasBookingCategory = BOOKING_CATEGORIES.some(bookingCategoryEnabled);
   const publicWhatsAppNumber = String(environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER).replace(/\D/g, "");
   const supportWhatsAppUrl = `https://wa.me/${publicWhatsAppNumber}?text=${encodeURIComponent("Hi CabConnect Chennai, I have a question about a cab enquiry.")}`;
-  if (driverAdminPage) return <DriverAdmin pageSettings={pageSettings} bookingCategories={bookingCategories} unpublishedTempleIds={unpublishedTempleIds} bookingSettingsReady={bookingSettingsReady} bookingSettingsMessage={bookingSettingsMessage} onPageSettingEnabledChange={updatePageSetting} onBookingCategoryEnabledChange={updateBookingCategory} onTemplePublishedChange={updateUnpublishedTemple} />;
+  if (driverAdminPage) return <Suspense fallback={<main className="admin-page"><div className="admin-loading">Loading administrator workspace…</div></main>}><DriverAdmin pageSettings={pageSettings} bookingCategories={bookingCategories} unpublishedTempleIds={unpublishedTempleIds} bookingSettingsReady={bookingSettingsReady} bookingSettingsMessage={bookingSettingsMessage} onPageSettingEnabledChange={updatePageSetting} onBookingCategoryEnabledChange={updateBookingCategory} onTemplePublishedChange={updateUnpublishedTemple} /></Suspense>;
 
   const disabledPageName = getDisabledPageName({
     driverPage,
@@ -1156,7 +1157,7 @@ export default function App() {
   return (
     <div className="site-shell">
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      {!driverPage && !attachmentPage && !templePage && !tourRoute && !serviceLandingPage && <div className="page-ride-backdrop" aria-hidden="true"><img src={serviceVisuals[service].image} alt="" /></div>}
+      {!driverPage && !attachmentPage && !templePage && !tourRoute && !serviceLandingPage && <div className="page-ride-backdrop" aria-hidden="true"><img src={serviceVisuals[service].image} alt="" decoding="async" /></div>}
       <div className="top-strip">
         <div className="container top-strip-inner">
           <span>Chennai rides, made refreshingly simple</span>
@@ -1166,9 +1167,10 @@ export default function App() {
 
       <header className="site-header">
         <div className="container nav-inner">
-          <a className="brand" href={homeHref("home")} aria-label="CabConnect Chennai home">
+          <a className="brand" href={homeHref("home")}>
             <span className="brand-mark">C<span>+</span></span>
             <span className="brand-copy"><strong>CabConnect</strong><small>CHENNAI</small></span>
+            <span className="sr-only"> home</span>
           </a>
           <button className="mobile-menu-toggle" type="button" aria-label={menuOpen ? "Close navigation" : "Open navigation"} aria-expanded={menuOpen} onClick={() => setMenuOpen((open) => !open)}><span /><span /><span /></button>
           <nav className={`main-nav ${menuOpen ? "menu-open" : ""}`} aria-label="Main navigation">
@@ -1183,7 +1185,9 @@ export default function App() {
       </header>
 
       <main id="main-content" tabIndex={-1}>
-        {driverPage ? <DriverRegistration whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} /> : attachmentPage ? <CabAttachment whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} /> : templePage ? <>{showTempleIntro && <TempleToursIntro onComplete={handleTempleIntroComplete} />}<TempleTours unpublishedTempleIds={unpublishedTempleIds} AddressAutocomplete={AddressAutocomplete} vehicles={activeVehicles} tariff={activeTariff} whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} googleMapsApiKey={environment.googleMapsApiKey} /></> : serviceLandingPage ? <ServiceLandingPage page={serviceLandingPage} /> : tourRoute ? <>{showTourIntro && <TourPackagesIntro onComplete={handleTourIntroComplete} />}<Suspense fallback={<div className="tour-loading" role="status">Loading tour details…</div>}>{pathname === "/tour-packages/kodaikanal" ? <KodaikanalTour AddressAutocomplete={AddressAutocomplete} vehicles={activeVehicles} tariff={activeTariff} whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} googleMapsApiKey={environment.googleMapsApiKey} /> : <TourPackages pathname={pathname} AddressAutocomplete={AddressAutocomplete} vehicles={activeVehicles} tariff={activeTariff} whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} googleMapsApiKey={environment.googleMapsApiKey} />}</Suspense></> : <>
+        <Suspense fallback={<div className="route-loading" role="status">Loading…</div>}>
+        {driverPage ? <DriverRegistration whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} /> : attachmentPage ? <CabAttachment whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} /> : templePage ? <>{showTempleIntro && <TempleToursIntro onComplete={handleTempleIntroComplete} />}<PageMeta title="Temple Tours in Tamil Nadu | CabConnect Chennai" description="Build a temple tour across Tamil Nadu with curated circuits, flexible stops and a clear fare estimate from CabConnect Chennai." path="/#temple-tours" image="/temple-tour-background.webp" imageAlt="Temples included in a CabConnect Chennai temple tour" /><TempleTours unpublishedTempleIds={unpublishedTempleIds} AddressAutocomplete={AddressAutocomplete} vehicles={activeVehicles} tariff={activeTariff} whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} googleMapsApiKey={environment.googleMapsApiKey} /></> : serviceLandingPage ? <ServiceLandingPage page={serviceLandingPage} /> : tourRoute ? <>{showTourIntro && <TourPackagesIntro onComplete={handleTourIntroComplete} />}<Suspense fallback={<div className="tour-loading" role="status">Loading tour details…</div>}>{pathname === "/tour-packages/kodaikanal" ? <KodaikanalTour AddressAutocomplete={AddressAutocomplete} vehicles={activeVehicles} tariff={activeTariff} whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} googleMapsApiKey={environment.googleMapsApiKey} /> : <TourPackages pathname={pathname} AddressAutocomplete={AddressAutocomplete} vehicles={activeVehicles} tariff={activeTariff} whatsappNumber={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} googleMapsApiKey={environment.googleMapsApiKey} />}</Suspense></> : <>
+        <PageMeta title="CabConnect Chennai | City, Airport & Outstation Cabs" description="Request Chennai city and airport rides, outstation cabs, temple tours and South India tour quotations from CabConnect Chennai." path="/" />
         <section className="hero" id="home" style={{ "--hero-ride-image": `url(${serviceVisuals[service].image})` }}>
           <div className="hero-glow hero-glow-one" />
           <div className="hero-glow hero-glow-two" />
@@ -1229,7 +1233,7 @@ export default function App() {
               <h2>Let's get you<br />there.</h2>
               <p>Choose a sedan or SUV for your trip, then get a clear estimate and personal confirmation.</p>
               <div className="service-ride-panel" key={service} style={{ "--service-ride-image": `url(${serviceVisuals[service].image})` }}>
-                <img className="service-ride-image" src={serviceVisuals[service].image} alt={serviceVisuals[service].alt} />
+                <img className="service-ride-image" src={serviceVisuals[service].image} alt={serviceVisuals[service].alt} loading="lazy" decoding="async" />
                 <div className="service-ride-caption"><span>CHENNAI · {service === "rentals" ? "HOURLY RENTAL" : service === "daily" ? "DAILY RIDES" : "OUTSTATION"}</span><h3>{serviceVisuals[service].headline}</h3><p>{serviceVisuals[service].caption}</p></div>
               </div>
               <div className="booking-note"><span className="note-icon">i</span><span><strong>Transparent by design</strong><small>See a rate-based estimate, then confirm the final fare and vehicle availability with our team.</small></span></div>
@@ -1241,7 +1245,7 @@ export default function App() {
                 name={form.name}
                 noun="ride request"
                 description={bookingReceipt.hasEstimate
-                  ? `We’ll check ${confirmationVehicle?.label || "vehicle"} availability for your ${confirmationServiceName.toLowerCase()}${form.pickup ? ` from ${form.pickup}` : ""}${form.destination ? ` to ${form.destination}` : ""} on ${form.date} at ${form.time} for ${form.passengers} passenger${Number(form.passengers) === 1 ? "" : "s"}, then confirm your final quotation.`
+                  ? `We’ll check ${confirmationVehicle?.label || "vehicle"} availability for your ${confirmationServiceName.toLowerCase()}${form.pickup ? ` from ${form.pickup}` : ""}${form.destination ? ` to ${form.destination}` : ""} on ${form.date} at ${formatTime12h(form.time)} for ${form.passengers} passenger${Number(form.passengers) === 1 ? "" : "s"}, then confirm your final quotation.`
                   : "We received your request, but couldn't calculate a route or fare automatically. Our team will review your trip details and send you a quotation."}
                 reference={bookingReceipt.reference}
                 referenceLabel="Booking reference"
@@ -1278,7 +1282,21 @@ export default function App() {
                   <div className={`booking-schedule-row${service === "roundtrip" ? " has-return-date" : ""}`}>
                     <label className="field"><span>Travel date <b>*</b></span><input id="booking-date" type="date" min={today} required value={form.date} onChange={(e) => update("date", e.target.value)} /></label>
                     {service === "roundtrip" && <label className="field"><span>Return date <b>*</b></span><input id="booking-return-date" type="date" min={form.date || today} required value={form.returnDate} onChange={(e) => update("returnDate", e.target.value)} /></label>}
-                    <label className="field"><span>Pickup time <b>*</b></span><input id="booking-time" type="time" required value={form.time} onChange={(e) => update("time", e.target.value)} /></label>
+                    <div className="field booking-time-field">
+                      <span id="booking-time-label">Pickup time <b>*</b></span>
+                      <div className="time-parts" role="group" aria-labelledby="booking-time-label">
+                        <select id="booking-time" aria-label="Pickup hour" value={timeParts.hour12} onChange={(e) => update("time", joinTime12h(e.target.value, timeParts.minute, timeParts.meridiem))}>
+                          {Array.from({ length: 12 }, (_, index) => index + 1).map((hour) => <option key={hour} value={hour}>{hour}</option>)}
+                        </select>
+                        <select aria-label="Pickup minute" value={timeParts.minute} onChange={(e) => update("time", joinTime12h(timeParts.hour12, e.target.value, timeParts.meridiem))}>
+                          {Array.from({ length: 60 }, (_, index) => String(index).padStart(2, "0")).map((minute) => <option key={minute} value={minute}>{minute}</option>)}
+                        </select>
+                        <select aria-label="AM or PM" value={timeParts.meridiem} onChange={(e) => update("time", joinTime12h(timeParts.hour12, timeParts.minute, e.target.value))}>
+                          <option value="AM">AM</option>
+                          <option value="PM">PM</option>
+                        </select>
+                      </div>
+                    </div>
                   </div>
                   <label className="field booking-passenger-field"><span>Passengers</span><select value={form.passengers} onChange={(e) => update("passengers", e.target.value)}>{Array.from({ length: 6 }, (_, index) => String(index + 1)).map((n) => <option key={n} value={n}>{n} passenger{n === "1" ? "" : "s"}</option>)}</select></label>
                   {(service === "rentals" || isOutstation) && <div className="booking-trip-extras">
@@ -1405,6 +1423,7 @@ export default function App() {
           </div>
         </section>
         </>}
+        </Suspense>
       </main>
 
       <footer className="site-footer"><div className="container footer-main"><a className="brand brand-footer" href={homeHref("home")}><span className="brand-mark">C<span>+</span></span><span className="brand-copy"><strong>CabConnect</strong><small>CHENNAI</small></span></a><p>Good journeys begin with a better connection.</p></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} CabConnect Chennai</span><span>Bookings are subject to availability and manual confirmation.</span></div></footer>
