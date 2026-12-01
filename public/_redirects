@@ -1,10 +1,12 @@
 # Cloudflare Pages SPA fallback for client-only admin routes.
 # Pre-rendered pages (/, /tour-packages/*, /driver-register, /cab-attachment,
 # service landing pages) are real files in dist and must not be rewritten.
-/admin /index.html 200
-/admin/ /index.html 200
-/admin/* /index.html 200
-/dashboard /index.html 200
-/dashboard/ /index.html 200
-/driver-admin /index.html 200
-/driver-admin/ /index.html 200
+# Destination is "/" rather than "/index.html": Cloudflare canonicalises
+# /index.html to / with a 308, which would bounce /admin to the home page.
+/admin / 200
+/admin/ / 200
+/admin/* / 200
+/dashboard / 200
+/dashboard/ / 200
+/driver-admin / 200
+/driver-admin/ / 200
