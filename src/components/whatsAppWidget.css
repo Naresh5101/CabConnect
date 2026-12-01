@@ -1,4 +1,4 @@
-.cc-whatsapp-widget{position:fixed;right:26px;bottom:24px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:14px;font-family:inherit}
+.cc-whatsapp-widget{position:fixed;right:26px;bottom:24px;z-index:60;display:flex;flex-direction:column;align-items:flex-end;gap:14px;font-family:inherit;transition:opacity .18s ease,transform .18s ease}
 .cc-whatsapp-launcher{width:62px;height:62px;border:0;border-radius:50%;display:grid;place-items:center;color:#fff;background:#25d366;box-shadow:0 5px 18px #0f281d38;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease}
 .cc-whatsapp-launcher:hover{transform:translateY(-2px);box-shadow:0 8px 22px #0f281d45}
 .cc-whatsapp-launcher:focus-visible,.cc-whatsapp-close:focus-visible,.cc-whatsapp-open-link:focus-visible{outline:3px solid #254c3b;outline-offset:3px}
@@ -13,5 +13,5 @@
 .cc-whatsapp-open-link{align-self:flex-end;min-height:56px;padding:0 14px 0 20px;border-radius:30px;display:inline-flex;align-items:center;gap:18px;background:#25c95c;color:#fff;box-shadow:0 2px 5px #17352220;font-size:15px;font-weight:700;transition:background .18s ease}
 .cc-whatsapp-open-link:hover{background:#1fb653}
 @keyframes cc-wa-enter{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
-@media(max-width:600px){.cc-whatsapp-widget{right:16px;bottom:16px;gap:12px}.cc-whatsapp-launcher{width:58px;height:58px}.cc-whatsapp-panel{width:min(365px,calc(100vw - 28px));border-radius:24px}.cc-whatsapp-panel-header{height:62px}.cc-whatsapp-panel-body{min-height:178px;padding:17px 18px}.cc-whatsapp-greeting{font-size:14px}}
-@media(prefers-reduced-motion:reduce){.cc-whatsapp-panel{animation:none}.cc-whatsapp-launcher,.cc-whatsapp-open-link{transition:none}}
+@media(max-width:600px){.cc-whatsapp-widget{right:16px;bottom:max(16px,env(safe-area-inset-bottom));gap:12px}.cc-whatsapp-widget.is-obstructed{opacity:0;transform:translateY(10px);pointer-events:none}.cc-whatsapp-launcher{width:58px;height:58px}.cc-whatsapp-panel{width:min(365px,calc(100vw - 28px));border-radius:24px}.cc-whatsapp-panel-header{height:62px}.cc-whatsapp-panel-body{min-height:178px;padding:17px 18px}.cc-whatsapp-greeting{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.cc-whatsapp-panel{animation:none}.cc-whatsapp-launcher,.cc-whatsapp-open-link,.cc-whatsapp-widget{transition:none}}

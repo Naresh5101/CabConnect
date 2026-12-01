@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchQuoteAuditHistory } from "../../services/farePricingService";
 import { asRequestObject, flattenRequestDetails, getRequestVehicles, normalizeRequestData, pickRequestValue } from "./adminRequestPresentation.js";
 import { createAttachmentWhatsAppUrl } from "./adminAttachmentWhatsApp.js";
+import { formatTime12h } from "../../utils/timeFormat.js";
 
 const money = (value) => Number.isFinite(Number(value)) ? new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2 }).format(Number(value)) : "—";
 const asObject = asRequestObject;
@@ -88,7 +89,7 @@ function createQuoteWhatsAppUrl(request, data, breakdown, total, customerNote, s
     `Pickup: ${pick(data, "pickup", "startingLocation", "start") || "—"}`,
     ...(pick(data, "destination", "dropoff") ? [`Destination: ${pick(data, "destination", "dropoff")}`] : []),
     ...(temples.length ? [`Temples: ${temples.join(" → ")}`] : []),
-    `Travel date: ${pick(data, "travelDate", "pickupDate", "date") || "—"}${pick(data, "pickupTime", "time") ? ` at ${pick(data, "pickupTime", "time")}` : ""}`,
+    `Travel date: ${pick(data, "travelDate", "pickupDate", "date") || "—"}${pick(data, "pickupTime", "time") ? ` at ${formatTime12h(pick(data, "pickupTime", "time"))}` : ""}`,
     ...(pick(data, "returnDate", "returnTravelDate") ? [`Return date: ${pick(data, "returnDate", "returnTravelDate")}`] : []),
     ...(tripType ? [`Trip type: ${tripType}`] : []),
     `Vehicle: ${breakdown.vehicleDetails.trim() || `${vehicle}${pick(data, "passengers") ? ` · ${pick(data, "passengers")} passengers` : ""}`}`,
@@ -230,22 +231,35 @@ export default function AdminRequestDetail({ request, onClose, onSave, onDelete 
     "start_coordinates", "routedistancekm", "route_distance_km", "consent", "contactconsent",
     "contact_consent",
   ]));
+  const durationHours = pick(data, "hours");
+  const durationDays = pick(data, "tripDays", "trip_days", "days");
+  const durationLabel = durationHours !== undefined
+    ? `${durationHours} hour${Number(durationHours) === 1 ? "" : "s"}`
+    : durationDays !== undefined
+      ? `${durationDays} day${Number(durationDays) === 1 ? "" : "s"}`
+      : undefined;
+  const serviceTypeLabels = { temple_tour: "Temple tour", tour_quote: "Tour quotation", cab_booking: "Cab booking", attachment_enquiry: "Cab attachment", driver_application: "Driver application" };
+  const serviceType = pick(data, "serviceName", "service_name", "service", "requestType", "tripType") || serviceTypeLabels[request.request_type] || request.request_type;
+  const distanceLabel = (value) => {
+    const distance = Number(value);
+    return Number.isFinite(distance) ? `${distance.toLocaleString("en-IN", { maximumFractionDigits: 4 })} km` : undefined;
+  };
   const tripRows = [
-    ["Service type", pick(data, "serviceName", "service_name", "service", "requestType", "tripType") || request.request_type],
+    ["Service type", serviceType],
     ["Tour package", pick(data, "packageName", "package_name", "packageId", "package_id")],
     ["Tour category", pick(data, "category")],
     ["Pickup", pick(data, "pickup", "startingLocation", "starting_location", "pickupAddress", "pickup_address", "start")],
     ["Destination", pick(data, "destination", "dropoff", "destinationAddress")],
-    ["Pickup date", pick(data, "travelDate", "pickupDate", "date")], ["Pickup time", pick(data, "pickupTime", "time")],
+    ["Pickup date", pick(data, "travelDate", "pickupDate", "date")], ["Pickup time", pick(data, "pickupTime", "time") ? formatTime12h(pick(data, "pickupTime", "time")) : undefined],
     ["Return date", pick(data, "returnDate", "returnTravelDate")], ["Passengers", pick(data, "passengers", "travellers")],
     ["Temples / stops", Array.isArray(data.temples) ? data.temples.map((temple) => typeof temple === "string" ? temple : pick(asObject(temple), "name", "title")).filter(Boolean).join(", ") : undefined],
     ["Vehicle", typeof data.vehicle === "object" && data.vehicle !== null ? pick(asObject(data.vehicle), "label", "name", "model", "id") : pick(data, "vehicleLabel", "vehicle", "vehicleCategory", "vehicleId")],
     ["Vehicle capacity", pick(asObject(data.vehicle), "passengers", "capacity") || data.vehiclePassengers],
     ["Vehicle identifier", pick(asObject(data.vehicle), "id", "vehicleId", "vehicle_id") || data.vehicleId],
-    ["Distance", pick(estimate, "distanceKm", "roadDistanceKm") !== undefined ? `${pick(estimate, "distanceKm", "roadDistanceKm")} km` : undefined],
-    ["Billed distance", estimate.billedDistanceKm !== undefined ? `${estimate.billedDistanceKm} km` : undefined],
-    ["Route distance", pick(data, "routeDistanceKm", "route_distance_km") !== undefined ? `${pick(data, "routeDistanceKm", "route_distance_km")} km` : undefined],
-    ["Duration", pick(data, "tripDays", "trip_days", "days", "hours") !== undefined ? `${pick(data, "tripDays", "trip_days", "days", "hours")} ${data.hours !== undefined ? "hours" : "days"}` : undefined],
+    ["Distance", distanceLabel(pick(estimate, "distanceKm", "roadDistanceKm"))],
+    ["Billed distance", distanceLabel(estimate.billedDistanceKm)],
+    ["Route distance", distanceLabel(pick(data, "routeDistanceKm", "route_distance_km"))],
+    ["Duration", durationLabel],
     ["Rental package", pick(data, "rentalPackage", "rental_package") || (pick(data, "includedKm", "included_km") !== undefined && data.hours !== undefined ? `${data.hours} hrs · ${pick(data, "includedKm", "included_km")} km` : undefined)],
     ["Included distance", (pick(data, "includedKm", "included_km") ?? pick(estimate, "includedKm", "included_km")) !== undefined ? `${pick(data, "includedKm", "included_km") ?? pick(estimate, "includedKm", "included_km")} km` : undefined],
     ["Trip requirement", pick(data, "tripType", "trip_type")],
@@ -279,7 +293,7 @@ export default function AdminRequestDetail({ request, onClose, onSave, onDelete 
 
   async function removeCabBooking() {
     setDeleteError("");
-    if (!window.confirm(`Permanently delete this cab booking?\n\nCustomer: ${request.customer_name}\nBooking reference: ${request.request_id}\n\nThis cannot be undone.`)) return;
+    if (!window.confirm(`Permanently delete this cab booking?\n\nCustomer: ${request.customer_name}\nBooking reference: ${String(request.request_id).slice(0, 8).toUpperCase()}\n\nThis cannot be undone.`)) return;
     setDeleting(true);
     try { await onDelete(request.request_id); }
     catch (cause) { setDeleteError(cause.message || "Could not delete this cab booking."); }

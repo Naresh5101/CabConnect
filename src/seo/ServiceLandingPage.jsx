@@ -29,7 +29,7 @@ export default function ServiceLandingPage({ page }) {
           <p className="seo-landing-confirmation">A request is not a confirmed booking. The team checks availability and the final fare.</p>
         </div>
         <figure className={`seo-landing-hero-image${page.path === "/chennai-arupadai-veedu-tour" ? " seo-landing-hero-image-murugan" : ""}`}>
-          <img src={page.heroImage} alt={page.heroAlt} />
+          <img src={page.heroImage} alt={page.heroAlt} fetchpriority="high" decoding="async" />
           <figcaption>CabConnect Chennai · Private cab requests</figcaption>
         </figure>
       </div>

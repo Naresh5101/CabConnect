@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./whatsAppWidget.css";
 
 function WhatsAppMark({ size = 24 }) {
@@ -12,14 +12,62 @@ function WhatsAppMark({ size = 24 }) {
 
 export default function WhatsAppWidget({ phone }) {
   const [open, setOpen] = useState(false);
+  const [obstructed, setObstructed] = useState(false);
+  const launcherRef = useRef(null);
   const number = String(phone || "").replace(/\D/g, "");
+
+  useEffect(() => {
+    if (!number) return undefined;
+    let frame = 0;
+    const interactive = "input, select, textarea, button, a[href], [role='button']";
+
+    const check = () => {
+      frame = 0;
+      const launcher = launcherRef.current;
+      if (!launcher || open) { setObstructed(false); return; }
+      const rect = launcher.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const inset = 4;
+      const points = [
+        [rect.left + rect.width / 2, rect.top + rect.height / 2],
+        [rect.left + inset, rect.top + inset],
+        [rect.right - inset, rect.top + inset],
+        [rect.left + inset, rect.bottom - inset],
+        [rect.right - inset, rect.bottom - inset],
+      ];
+      const blocked = points.some(([x, y]) => {
+        const stack = document.elementsFromPoint(x, y);
+        const widget = launcher.closest(".cc-whatsapp-widget");
+        const under = stack.find((element) => element !== launcher && !(widget && widget.contains(element)));
+        return Boolean(under && under.closest(interactive));
+      });
+      setObstructed(blocked);
+    };
+
+    const schedule = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(check);
+    };
+
+    check();
+    const timer = window.setInterval(check, 700);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.clearInterval(timer);
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [number, open]);
+
   if (!number) return null;
 
   const message = encodeURIComponent("Hi CabConnect Chennai, can you help me with a cab booking?");
   const whatsappUrl = `https://wa.me/${number}?text=${message}`;
 
   return (
-    <div className={`cc-whatsapp-widget${open ? " is-open" : ""}`}>
+    <div className={`cc-whatsapp-widget${open ? " is-open" : ""}${obstructed ? " is-obstructed" : ""}`}>
       {open && (
         <section className="cc-whatsapp-panel" id="cc-whatsapp-panel" aria-label="WhatsApp support">
           <header className="cc-whatsapp-panel-header">
@@ -35,6 +83,7 @@ export default function WhatsAppWidget({ phone }) {
         </section>
       )}
       <button
+        ref={launcherRef}
         type="button"
         className="cc-whatsapp-launcher"
         aria-label={open ? "Close WhatsApp support" : "Open WhatsApp support"}

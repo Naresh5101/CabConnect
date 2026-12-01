@@ -80,6 +80,7 @@ function TourCaution() {
 function QuoteForm({ destination, AddressAutocomplete, vehicles, whatsappNumber, tariff, googleMapsApiKey }) {
   const [form, setForm] = useState(() => createInitialQuoteForm(destination));
   const [notice, setNotice] = useState("");
+  const [noticeIsError, setNoticeIsError] = useState(false);
   const [fare, setFare] = useState(null);
   const [fareError, setFareError] = useState("");
   const [fareLoading, setFareLoading] = useState(false);
@@ -114,7 +115,7 @@ function QuoteForm({ destination, AddressAutocomplete, vehicles, whatsappNumber,
   }
   async function submit(event) {
     event.preventDefault();
-    setSaving(true); setNotice(""); setWhatsAppUrl("");
+    setSaving(true); setNotice(""); setNoticeIsError(false); setWhatsAppUrl("");
     const number = String(whatsappNumber || "").replace(/\D/g, "");
     const lines = [
       "Hello CabConnect Chennai, I would like a tour cab quotation.", "",
@@ -152,7 +153,7 @@ function QuoteForm({ destination, AddressAutocomplete, vehicles, whatsappNumber,
       setWhatsAppUrl(nextWhatsAppUrl);
       setSavedRequest({ id: requestId, whatsappUrl: nextWhatsAppUrl });
       setSubmissionId(createSubmissionId());
-    } catch (error) { setNotice(error.message || "We could not save your request. Please try again."); }
+    } catch (error) { setNoticeIsError(true); setNotice(error.message || "We could not save your request. Please try again."); }
     finally { setSaving(false); }
   }
 
@@ -202,7 +203,7 @@ function QuoteForm({ destination, AddressAutocomplete, vehicles, whatsappNumber,
     <button className="tour-submit-button" type="submit" disabled={saving}>{saving ? "Saving your request…" : "Save quotation request"} <span>→</span></button>
     <p className="tour-privacy-note">Your request is visible only to authorised CabConnect administrators. Any fare estimate is indicative and this is not a confirmed booking.</p>
     {whatsAppUrl && <a className="tour-whatsapp-followup" href={whatsAppUrl} target="_blank" rel="noreferrer">Continue to WhatsApp ↗</a>}
-    {notice && <p className="tour-form-notice" role="status">{notice}</p>}
+    {notice && <p className={`tour-form-notice${noticeIsError ? " is-error" : ""}`} role={noticeIsError ? "alert" : "status"}>{notice}</p>}
   </form>;
 }
 

@@ -253,7 +253,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
         <div className="temple-tour-intro">
           <div>
             <div className="eyebrow"><span className="eyebrow-line" /> PLAN A PILGRIMAGE</div>
-            <h2 id="temple-tour-title">Temple tours,<br /><em>your way.</em></h2>
+            <h1 id="temple-tour-title">Temple tours,<br /><em>your way.</em></h1>
             <div className="temple-intro-points"><span><i>✓</i> Curated temple circuits</span><span><i>✓</i> Your stops, your order</span></div>
           </div>
           <p>Explore celebrated temples across Tamil Nadu, then shape a pilgrimage around the places and pace that matter to you.</p>
@@ -267,7 +267,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
             </div>
             <p className="temple-browser-help">Browse a circuit or search by temple, town or deity. Add stops to build your route.</p>
             <div className="temple-search-row">
-              <label className="temple-search"><span aria-hidden="true">⌕</span><span className="sr-only">Search temples</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search temple, deity, town or Tamil name…" /></label>
+              <label className="temple-search"><span aria-hidden="true">⌕</span><span className="sr-only">Search temples</span><input type="search" value={query} onChange={(event) => { const value = event.target.value; setQuery(value); if (value.trim() && categoryId !== "all" && categoryId !== "custom") setCategoryId("all"); }} placeholder="Search temple, deity, town or Tamil name…" /></label>
               {query && <button type="button" className="temple-search-clear" onClick={() => setQuery("")}>Clear search</button>}
               <button type="button" className="temple-clear-button" onClick={clearSelection} disabled={!selectedIds.length}>Clear selection</button>
             </div>
