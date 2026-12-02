@@ -1236,7 +1236,7 @@ export default function App() {
                 <img className="service-ride-image" src={serviceVisuals[service].image} alt={serviceVisuals[service].alt} loading="lazy" decoding="async" />
                 <div className="service-ride-caption"><span>CHENNAI · {service === "rentals" ? "HOURLY RENTAL" : service === "daily" ? "DAILY RIDES" : "OUTSTATION"}</span><h3>{serviceVisuals[service].headline}</h3><p>{serviceVisuals[service].caption}</p></div>
               </div>
-              <div className="booking-note"><span className="note-icon">i</span><span><strong>Transparent by design</strong><small>See a rate-based estimate, then confirm the final fare and vehicle availability with our team.</small></span></div>
+              <div className="booking-note"><span className="note-icon">i</span><span><strong>Transparent by design</strong><small>See a rate-based estimate before you share your details. No payment is taken online.</small></span></div>
             </div>
             <div className="booking-card">
               <div className={`booking-card-head${bookingReceipt ? " booking-card-head-success" : ""}`}><div><span className="card-step">{bookingReceipt ? "CABCONNECT · REQUEST RECEIVED" : `STEP ${bookingStep + 1} OF 2 · REQUEST A RIDE`}</span><h3>{bookingReceipt ? "Thanks, your request is in." : "Plan your Chennai ride"}</h3></div>{bookingReceipt && <span className="booking-step-counter booking-success-counter" aria-hidden="true">✓</span>}</div>
@@ -1392,25 +1392,25 @@ export default function App() {
               <p>Clear estimates, reviewed driver and vehicle information, and direct confirmation help you know what to expect before your ride.</p>
               <div className="home-trust-grid">
                 <article><span aria-hidden="true">✓</span><div><h3>Driver and vehicle details reviewed</h3><p>Driver applications and vehicle details are reviewed by the CabConnect team.</p></div></article>
-                <article><span aria-hidden="true">↗</span><div><h3>Human-confirmed rides</h3><p>Your request is not a booking until availability and the final quote are confirmed.</p></div></article>
+                <article><span aria-hidden="true">↗</span><div><h3>Human-confirmed rides</h3><p>Your request is not a booking until we confirm vehicle availability.</p></div></article>
                 <article><span aria-hidden="true">₹</span><div><h3>Estimates explained</h3><p>Review indicative fares and see which trip costs may be extra.</p></div></article>
                 <article><span aria-hidden="true">◉</span><div><h3>Direct support</h3><p>Contact the team with questions and follow up on your request.</p></div></article>
               </div>
             </div>
             <figure className="home-trust-visual">
               <img src="/driver-recruitment-hero.jpg" alt="A driver standing beside a cab on a Chennai street" loading="lazy" />
-              <figcaption><span aria-hidden="true">✓</span><span><strong>Clear, personal confirmation</strong><small>We confirm availability and final fare with you.</small></span></figcaption>
+              <figcaption><span aria-hidden="true">✓</span><span><strong>Clear, personal confirmation</strong><small>We check availability before confirming your ride.</small></span></figcaption>
             </figure>
           </div>
         </section>
 
         <section className="service-guidance" aria-labelledby="service-guidance-title">
           <div className="container">
-            <div className="service-guidance-heading"><span className="eyebrow">CLEAR BEFORE YOU TRAVEL</span><h2 id="service-guidance-title">Know what to expect.</h2><p>Every request is reviewed by our team. We share availability, final fare, and any applicable trip terms before you confirm.</p></div>
+            <div className="service-guidance-heading"><span className="eyebrow">CLEAR BEFORE YOU TRAVEL</span><h2 id="service-guidance-title">Know what to expect.</h2><p>Every request is reviewed by our team. We share availability and any applicable trip terms before you confirm.</p></div>
             <div className="service-guidance-grid">
               <article><span aria-hidden="true">⌖</span><h3>Where we serve</h3><p>Chennai city rides and outstation journeys. Other pickup areas and destinations can be checked with our team.</p></article>
-              <article><span aria-hidden="true">₹</span><h3>What the estimate covers</h3><p>Fare estimates show one indicative total based on our configured rates. Route tolls are excluded when toll pricing is unavailable, and the final fare is confirmed before booking.</p></article>
-              <article><span aria-hidden="true">↻</span><h3>Changes or cancellations</h3><p>Ask our team about change and cancellation terms before confirming. Any terms that apply are shared with your final quotation.</p></article>
+              <article><span aria-hidden="true">₹</span><h3>What the estimate covers</h3><p>Fare estimates show one indicative total based on our per-kilometre rates. Route tolls are excluded when toll pricing is unavailable.</p></article>
+              <article><span aria-hidden="true">↻</span><h3>Changes or cancellations</h3><p>Ask our team about change and cancellation terms before confirming. Any terms that apply are shared before you book.</p></article>
             </div>
             <a className="service-guidance-contact" href={supportWhatsAppUrl} target="_blank" rel="noreferrer">Ask us on WhatsApp <span aria-hidden="true">↗</span></a>
           </div>

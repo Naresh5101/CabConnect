@@ -309,7 +309,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
               name={customerName}
               noun="temple tour request"
               description={fare
-                ? `Your request includes ${selectedTemples.length} temple${selectedTemples.length === 1 ? "" : "s"}, starting from ${start.value} on ${travelDate}, for ${tripDays} day${tripDays === 1 ? "" : "s"} and ${travellers} traveller${Number(travellers) === 1 ? "" : "s"} with ${vehicle.label}. We’ll confirm the route, availability and final fare.`
+                ? `Your request includes ${selectedTemples.length} temple${selectedTemples.length === 1 ? "" : "s"}, starting from ${start.value} on ${travelDate}, for ${tripDays} day${tripDays === 1 ? "" : "s"} and ${travellers} traveller${Number(travellers) === 1 ? "" : "s"} with ${vehicle.label}. We’ll review the route and vehicle options.`
                 : "We received your request, but couldn't calculate a route or fare automatically. Our team will review your selected temples and send you a quotation."}
               reference={savedRequestId}
               referenceLabel="Temple tour reference"
@@ -364,7 +364,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
               </div>}
             </div>
             <button className="button button-submit temple-submit" type="submit" disabled={savingRequest}>{savingRequest ? "Saving your request…" : "Save temple tour request"} <span>→</span></button>
-            <p className="form-legal">Your request is shared with authorised CabConnect staff. Availability and final fare must be confirmed.</p>
+            <p className="form-legal">Your request is shared with authorised CabConnect staff. This is not a confirmed booking.</p>
             </fieldset>
             {notice && <div className={`form-notice temple-booking-success ${noticeIsError ? "form-notice-error" : ""}`} role={noticeIsError ? "alert" : "status"}>{notice}</div>}
             </>}
