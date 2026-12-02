@@ -899,9 +899,7 @@ html:has(.driver-page:not(.attachment-page)),body:has(.driver-page:not(.attachme
   }
 }
 
-.booking-extra-cost-note{margin:14px 16px 2px;padding:12px 14px;border:1px solid #e5eadd;border-radius:9px;background:#f6f8f1;color:#627064;font-size:11px;line-height:1.6}
-.booking-extra-cost-note strong{color:#334638}
-@media(max-width:700px){.booking-extra-cost-note{margin:12px 10px 2px;padding:11px 12px}}
+
 
 .booking-card-head-success{margin-bottom:18px}
 .booking-success-counter{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;background:#e9f5dc;color:#426d3e;font-size:18px}

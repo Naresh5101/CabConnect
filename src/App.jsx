@@ -1366,7 +1366,6 @@ export default function App() {
                 {notice && <div className="form-notice" role="status">{notice}</div>}
                 </section>}
               </form>
-              <p className="booking-extra-cost-note"><strong>Please note:</strong> Outstation estimates include the configured distance rate and driver allowance. Tolls, parking, waiting, night, hill and interstate permit charges are included only when shown in the breakdown; otherwise, our team will confirm applicable charges with your final quote.</p>
               </>}
             </div>
           </div>
