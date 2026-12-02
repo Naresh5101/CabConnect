@@ -209,6 +209,8 @@ body{font-size:15px;color:#1d2b23}
 .why-points strong{font-size:14px}
 .why-points small{font-size:12px}
 .footer-bottom{font-size:11px}
+.footer-credit{color:inherit;opacity:.72;text-decoration:none}
+.footer-credit:hover{opacity:1;text-decoration:underline}
 @media(max-width:900px){.booking-layout{grid-template-columns:.75fr 1.25fr}.quick-ride-option{padding:8px}.quick-ride-option small{font-size:8px}}
 @media(max-width:700px){
   .top-strip{font-size:10px}

@@ -352,9 +352,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
 
             <div className="temple-fare-box">
               <div className="temple-fare-heading"><div><span className="card-step">03 / OPTIONAL ROAD ESTIMATE</span><strong>Calculate route and fare</strong></div><span>₹</span></div>
-              <p>{vehicle?.id === TEMPO_TRAVELLER_VEHICLE.id
-                ? "Tempo Traveller fares are confirmed by the team. Submit your temple tour request for a full manual quotation."
-                : <>Uses geocoded stops and road routing from the selected start through your temple order and back to the start. {googleMapsApiKey ? "Estimated tolls for this route are included in the total; actual tolls may vary." : "Tolls are excluded."} Location and backup route data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>. If a stop cannot be verified, you can still submit a manual quote request.</>}</p>
+              {vehicle?.id === TEMPO_TRAVELLER_VEHICLE.id && <p>Tempo Traveller fares are confirmed by the team. Submit your temple tour request for a full manual quotation.</p>}
               <button type="button" className="button temple-route-button" onClick={calculateRoute} disabled={routeLoading || !selectedTemples.length}>{routeLoading ? "Calculating road route…" : "Calculate road route"}<span>↗</span></button>
               {routeError && <div className="fare-error" role="alert">{routeError}</div>}
               {fare && <div className="temple-fare-result" aria-live="polite">

@@ -1425,7 +1425,7 @@ export default function App() {
         </Suspense>
       </main>
 
-      <footer className="site-footer"><div className="container footer-main"><a className="brand brand-footer" href={homeHref("home")}><span className="brand-mark">C<span>+</span></span><span className="brand-copy"><strong>CabConnect</strong><small>CHENNAI</small></span></a><p>Good journeys begin with a better connection.</p></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} CabConnect Chennai</span><span>Bookings are subject to availability and manual confirmation.</span></div></footer>
+      <footer className="site-footer"><div className="container footer-main"><a className="brand brand-footer" href={homeHref("home")}><span className="brand-mark">C<span>+</span></span><span className="brand-copy"><strong>CabConnect</strong><small>CHENNAI</small></span></a><p>Good journeys begin with a better connection.</p></div><div className="container footer-bottom"><span>© {new Date().getFullYear()} CabConnect Chennai · <a className="footer-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Map data © OpenStreetMap</a></span><span>Bookings are subject to availability and manual confirmation.</span></div></footer>
       <WhatsAppWidget phone={environment.whatsappNumber || DEFAULT_WHATSAPP_NUMBER} />
     </div>
   );
