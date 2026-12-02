@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { templeCategories, temples } from "./templeData.js";
 import {
   buildTempleWhatsAppMessage,
@@ -53,9 +53,11 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
   const [notes, setNotes] = useState("");
   const [routeEstimate, setRouteEstimate] = useState(null);
   const [coordinatesById, setCoordinatesById] = useState({});
+  const attemptRef = useRef("");
   const [suggestedIds, setSuggestedIds] = useState([]);
   const [routeError, setRouteError] = useState("");
-  const [routeLoading, setRouteLoading] = useState(false);
+  const [estimateError, setEstimateError] = useState("");
+  const [retryNonce, setRetryNonce] = useState(0);
   const [suggestLoading, setSuggestLoading] = useState(false);
   const [notice, setNotice] = useState("");
   const [noticeIsError, setNoticeIsError] = useState(false);
@@ -77,10 +79,44 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
     ? calculateTempleFare(routeDistance, vehicle, tripDays, tariff, routeEstimate.tollAmount, routeEstimate.tollEstimateIncluded, routeEstimate.durationHours)
     : null;
   const today = new Date().toISOString().slice(0, 10);
+  const vehicleKey = vehicle?.id || "";
+  const routeKey = selectedTemples.length && start.value.trim()
+    ? `${start.value.trim().toLowerCase()}::${selectedTemples.map(({ id }) => id).join(",")}`
+    : "";
+  const estimatePending = Boolean(routeKey) && vehicleKey !== TEMPO_TRAVELLER_VEHICLE.id && !routeEstimate && !estimateError;
+
+  // Estimate automatically once the start point and at least one temple are set.
+  // The attempt ref stops a failed lookup from retrying in a loop; "Try again"
+  // bumps retryNonce to allow one deliberate retry.
+  useEffect(() => {
+    if (!routeKey || vehicleKey === TEMPO_TRAVELLER_VEHICLE.id) return;
+    const attemptKey = `${routeKey}|${retryNonce}`;
+    if (attemptRef.current === attemptKey) return;
+    attemptRef.current = attemptKey;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setEstimateError("");
+      try {
+        const origin = start.coordinates || await geocodeTravelStop(start.value, null, fetch, googleMapsApiKey);
+        const coordinates = [];
+        for (const temple of selectedTemples) {
+          if (cancelled) return;
+          coordinates.push(temple.coordinates || await geocodeTravelStop(buildTempleGeocodeQuery(temple), temple.state, fetch, googleMapsApiKey));
+        }
+        if (cancelled) return;
+        const estimate = await requestRoadFareEstimate(origin, coordinates, googleMapsApiKey);
+        if (!cancelled) setRouteEstimate(estimate);
+      } catch {
+        if (!cancelled) setEstimateError("We couldn’t map this route automatically. Submit the request and we’ll quote it manually.");
+      }
+    }, 700);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [routeKey, retryNonce, vehicleKey, googleMapsApiKey, start.value, start.coordinates, selectedTemples]);
 
   function toggleTemple(templeId) {
     setSelectedIds((current) => toggleTempleSelection(current, templeId));
     setRouteEstimate(null);
+    setEstimateError("");
     setSuggestedIds([]);
     setRouteError("");
     setNotice("");
@@ -89,6 +125,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
   function clearSelection() {
     setSelectedIds([]);
     setRouteEstimate(null);
+    setEstimateError("");
     setSuggestedIds([]);
     setCoordinatesById({});
     setRouteError("");
@@ -99,6 +136,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
     setCategoryId("arupadai");
     setSelectedIds((current) => [...new Set([...current, ...arupadaiIds])]);
     setRouteEstimate(null);
+    setEstimateError("");
     setSuggestedIds([]);
     setRouteError("");
     setNotice("");
@@ -113,6 +151,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
       return next;
     });
     setRouteEstimate(null);
+    setEstimateError("");
     setSuggestedIds([]);
     setRouteError("");
   }
@@ -128,22 +167,6 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
     }
     setCoordinatesById((current) => ({ ...current, ...cache }));
     return { origin, cache };
-  }
-
-  async function calculateRoute() {
-    setRouteLoading(true);
-    setRouteError("");
-    setRouteEstimate(null);
-    setSuggestedIds([]);
-    try {
-      const { origin, cache } = await getStops();
-      const estimate = await requestRoadFareEstimate(origin, selectedTemples.map(({ id }) => cache[id]), googleMapsApiKey);
-      setRouteEstimate(estimate);
-    } catch (error) {
-      setRouteError(error.message || "Could not calculate this route. Continue with a manual quotation request.");
-    } finally {
-      setRouteLoading(false);
-    }
   }
 
   async function suggestOrder() {
@@ -166,6 +189,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
     setSelectedIds(suggestedIds);
     setSuggestedIds([]);
     setRouteEstimate(null);
+    setEstimateError("");
   }
 
   async function submitTour(event) {
@@ -237,6 +261,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
     setPhone("");
     setNotes("");
     setRouteEstimate(null);
+    setEstimateError("");
     setCoordinatesById({});
     setSuggestedIds([]);
     setRouteError("");
@@ -340,7 +365,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
             </div>
 
             <div className="temple-form-grid">
-              <AddressAutocomplete label="Starting location" required value={start.value} coords={start.coordinates} onChange={(value, coordinates) => { setStart({ value, coordinates }); setRouteEstimate(null); setRouteError(""); }} onMapPick={(value, coordinates) => { setStart({ value, coordinates }); setRouteEstimate(null); setRouteError(""); }} placeholder="Chennai, Tamil Nadu" deferSuggestionsUntilFocus showCurrentLocation />
+              <AddressAutocomplete label="Starting location" required value={start.value} coords={start.coordinates} onChange={(value, coordinates) => { setStart({ value, coordinates }); setRouteEstimate(null); setEstimateError(""); setRouteError(""); }} onMapPick={(value, coordinates) => { setStart({ value, coordinates }); setRouteEstimate(null); setEstimateError(""); setRouteError(""); }} placeholder="Chennai, Tamil Nadu" deferSuggestionsUntilFocus showCurrentLocation />
               <label className="field"><span>Travel date <b>*</b></span><input type="date" min={today} required value={travelDate} onChange={(event) => setTravelDate(event.target.value)} /></label>
               <label className="field"><span>Travellers</span><select value={travellers} onChange={(event) => setTravellers(event.target.value)}>{Array.from({ length: 12 }, (_, index) => index + 1).map((count) => <option key={count} value={count}>{count} traveller{count === 1 ? "" : "s"}</option>)}</select></label>
               <label className="field"><span>Travel days</span><select value={tripDays} onChange={(event) => setDays(event.target.value)}>{dayOptions.map((count) => <option key={count} value={count} disabled={count < minimumDays}>{count} day{count === 1 ? "" : "s"}</option>)}</select></label>
@@ -350,16 +375,17 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
               <label className="field field-full"><span>Special requests <small>(optional)</small></span><textarea rows="2" value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Accessibility needs, luggage, preferred stops…" /></label>
             </div>
 
-            <div className="temple-fare-box">
-              <div className="temple-fare-heading"><div><span className="card-step">03 / OPTIONAL ROAD ESTIMATE</span><strong>Calculate route and fare</strong></div><span>₹</span></div>
-              {vehicle?.id === TEMPO_TRAVELLER_VEHICLE.id && <p>Tempo Traveller fares are confirmed by the team. Submit your temple tour request for a full manual quotation.</p>}
-              <button type="button" className="button temple-route-button" onClick={calculateRoute} disabled={routeLoading || !selectedTemples.length}>{routeLoading ? "Calculating road route…" : "Calculate road route"}<span>↗</span></button>
-              {routeError && <div className="fare-error" role="alert">{routeError}</div>}
-              {fare && <div className="temple-fare-result" aria-live="polite">
-                <div className="temple-estimate-total"><span>Indicative estimate</span><strong>{money(fare.total)}</strong></div>
-                <small>Estimate only; {fare.tollEstimateIncluded ? "total includes an estimated toll amount for the mapped route, and actual tolls may vary." : "tolls are excluded."} Final fare is confirmed by our team.</small>
-              </div>}
-            </div>
+            {vehicleKey !== TEMPO_TRAVELLER_VEHICLE.id && selectedTemples.length > 0 && (estimatePending || estimateError || fare) && (
+              <div className={`temple-fare-line${estimatePending ? " is-loading" : ""}${estimateError ? " is-fallback" : ""}`} aria-live="polite">
+                {estimatePending
+                  ? <span className="temple-fare-status">Estimating your fare…</span>
+                  : estimateError
+                    ? <><span className="temple-fare-status">{estimateError}</span><button type="button" className="temple-fare-retry" onClick={() => { setEstimateError(""); setRetryNonce((value) => value + 1); }}>Try again</button></>
+                    : <><span className="temple-fare-figure"><strong>{money(fare.total)}</strong><small>estimated fare</small></span><span className="temple-fare-meta">{Math.round(fare.distanceKm).toLocaleString("en-IN")} km round trip · {fare.tollEstimateIncluded ? "estimated tolls included" : "tolls extra"} · estimate only</span></>}
+              </div>
+            )}
+            {vehicleKey === TEMPO_TRAVELLER_VEHICLE.id && <p className="temple-fare-manual">Tempo Traveller fares are quoted manually — submit your request and we’ll confirm the price.</p>}
+            {routeError && <div className="fare-error" role="alert">{routeError}</div>}
             <button className="button button-submit temple-submit" type="submit" disabled={savingRequest}>{savingRequest ? "Saving your request…" : "Save temple tour request"} <span>→</span></button>
             <p className="form-legal">Your request is shared with authorised CabConnect staff. This is not a confirmed booking.</p>
             </fieldset>
