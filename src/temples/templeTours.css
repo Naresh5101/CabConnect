@@ -46,7 +46,6 @@
 .temple-select-button{align-self:center;padding:8px 9px;white-space:nowrap}
 .temple-card.selected .temple-select-button{background:#e8f1e1;border-color:#c7d9bb}
 .temple-empty-state{padding:20px;text-align:center;color:#778278;font-size:11px}
-.temple-catalogue-note{margin:12px 0 0;color:#858f85;font-size:8px;line-height:1.6}
 .temple-booking-card{position:sticky;top:98px;padding:24px}
 .temple-booking-fields{display:block;min-width:0;margin:0;padding:0;border:0}
 .temple-booking-fields:disabled{opacity:.88}
@@ -162,7 +161,6 @@
 .temple-select-button:hover{border-color:#91ad86;background:#f1f7ec}
 .temple-card.selected .temple-select-button{background:#e8f1e1;border-color:#c7d9bb;color:#315c3a}
 .temple-empty-state{padding:28px 16px;border:1px dashed #d7e0d4;border-radius:12px;background:#fafbf9;line-height:1.6}
-.temple-catalogue-note{margin:14px 2px 0;font-size:9px}
 .temple-booking-card>.card-step{color:#778879}
 .temple-booking-card>h3{margin-top:8px;font-size:25px}
 .temple-booking-lede{font-size:11px;line-height:1.6}

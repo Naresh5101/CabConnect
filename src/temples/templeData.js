@@ -88,4 +88,4 @@ export const temples = [
   { id: "marudamalai", name: "Marudamalai Murugan Temple", deity: "Murugan (Subramania Swamy)", town: "Marudamalai, Coimbatore", district: "Coimbatore", state: "Tamil Nadu", categories: ["murugan", "pilgrimage"], image: null, source: "Tamil Nadu HR&CE directory: https://hrce.tn.gov.in/" },
 ];
 
-export const catalogueNote = "Catalogue is an initial curated list, not an official itinerary. Categories can overlap. Names and groupings should be reconfirmed with temple authorities before travel; opening hours and exact street addresses are not provided.";
+

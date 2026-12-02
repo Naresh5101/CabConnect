@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { catalogueNote, templeCategories, temples } from "./templeData.js";
+import { templeCategories, temples } from "./templeData.js";
 import {
   buildTempleWhatsAppMessage,
   buildTempleDayPlan,
@@ -301,7 +301,6 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
               })}
               {!visibleTemples.length && <p className="temple-empty-state">No temples match this search. Try another name or category.</p>}
             </div>
-            <p className="temple-catalogue-note">{catalogueNote}</p>
           </div>
 
           <form className="temple-booking-card" onSubmit={submitTour}>
