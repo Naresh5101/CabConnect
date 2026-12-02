@@ -7,7 +7,7 @@ const INTRO_STEPS = {
   blessing: 2,
 };
 
-/** A short, skippable welcome sequence for the Temple Tours route. */
+/** A short welcome sequence for the Temple Tours route. */
 export default function TempleToursIntro({ onComplete }) {
   const [step, setStep] = useState("loading");
   const [exiting, setExiting] = useState(false);
@@ -29,14 +29,8 @@ export default function TempleToursIntro({ onComplete }) {
     };
   }, [onComplete]);
 
-  function skip() {
-    setExiting(true);
-    window.setTimeout(onComplete, 160);
-  }
-
   return <div className={`temple-intro${exiting ? " is-exiting" : ""}`} role="dialog" aria-label="Temple Tours welcome" aria-live="polite">
     <div className="temple-intro-backdrop" aria-hidden="true" />
-    <button type="button" className="temple-intro-skip" onClick={skip}>Skip intro <span aria-hidden="true">↗</span></button>
 
     <div className={`temple-intro-screen temple-intro-loading${step === "loading" ? " is-active" : ""}`} aria-hidden={step !== "loading"}>
       <div className="temple-intro-logo" aria-label="CabConnect Temple Tours">

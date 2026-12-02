@@ -15,8 +15,6 @@
 
 .temple-intro.is-exiting { opacity: 0; visibility: hidden; }
 .temple-intro-backdrop { position: absolute; inset: 0; background: radial-gradient(circle at 50% 40%, #5b3c1d 0, #22170d 58%, #100c08 100%); z-index: -1; }
-.temple-intro-skip { position: absolute; top: 24px; right: 28px; z-index: 4; border: 1px solid #fff4c866; border-radius: 999px; padding: 9px 13px; background: #2b2118a6; color: #f8ebc9; font-size: 10px; letter-spacing: .08em; cursor: pointer; backdrop-filter: blur(10px); }
-.temple-intro-skip span { margin-left: 7px; color: #f2c872; }
 .temple-intro-screen { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; visibility: hidden; transition: opacity .55s ease, visibility .55s ease; }
 .temple-intro-screen.is-active { opacity: 1; visibility: visible; }
 
@@ -63,7 +61,6 @@
 @keyframes temple-intro-image-in { from { opacity: 0; transform: scale(1.1); } to { opacity: 1; transform: scale(1.04); } }
 
 @media (max-width: 600px) {
-  .temple-intro-skip { top: 16px; right: 16px; }
   .temple-intro-logo strong { font-size: 19px; }
   .temple-intro-loading::before { background-size: auto 100%, cover; background-position: center, center; }
   .temple-intro-devotional-image::before { background-size: cover; }

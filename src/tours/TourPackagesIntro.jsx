@@ -7,7 +7,7 @@ const INTRO_STEPS = {
   ready: 2,
 };
 
-/** A short, skippable welcome sequence for the Tour Packages route. */
+/** A short welcome sequence for the Tour Packages route. */
 export default function TourPackagesIntro({ onComplete }) {
   const [step, setStep] = useState("loading");
   const [exiting, setExiting] = useState(false);
@@ -29,16 +29,7 @@ export default function TourPackagesIntro({ onComplete }) {
     };
   }, [onComplete]);
 
-  function skip() {
-    setExiting(true);
-    window.setTimeout(onComplete, 160);
-  }
-
   return <div className={`tour-intro${exiting ? " is-exiting" : ""}`} role="dialog" aria-label="Tour Packages welcome" aria-live="polite">
-    <div className="tour-intro-skip-wrap">
-      <button type="button" className="tour-intro-skip" onClick={skip}>Skip intro <span aria-hidden="true">↗</span></button>
-    </div>
-
     <div className={`tour-intro-screen tour-intro-loading${step === "loading" ? " is-active" : ""}`} aria-hidden={step !== "loading"}>
       <div className="tour-intro-logo" aria-label="CabConnect Tour Packages">
         <span className="tour-intro-logo-mark">C<span>+</span></span>

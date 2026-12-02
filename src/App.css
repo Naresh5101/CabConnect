@@ -322,11 +322,11 @@ body{font-size:15px;color:#1d2b23}
 .time-parts select{min-width:0;padding-left:8px;padding-right:8px;text-align:center}
 @media(max-width:760px){.booking-time-field{grid-column:1/-1}}
 @media(max-width:700px){
-  .temple-category-list button,.tour-category-list button,.temple-card-links a,.temple-select-button,.temple-intro-skip,.temple-clear-button{min-height:44px}
+  .temple-category-list button,.tour-category-list button,.temple-card-links a,.temple-select-button,.temple-clear-button{min-height:44px}
   .temple-category-list button,.tour-category-list button,.temple-card-links a{display:inline-flex;align-items:center}
   .field select{min-height:44px;padding:10px 11px}
 }
 @media(hover:none) and (pointer:coarse){
-  .temple-card-links a,.tour-arrow-link,.tour-back-link,.temple-select-button,.temple-intro-skip,.temple-clear-button{min-height:44px;display:inline-flex;align-items:center}
+  .temple-card-links a,.tour-arrow-link,.tour-back-link,.temple-select-button,.temple-clear-button{min-height:44px;display:inline-flex;align-items:center}
 }
 
