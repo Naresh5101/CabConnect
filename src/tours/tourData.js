@@ -1,4 +1,13 @@
 import { additionalDestinationSpecs } from "./additionalDestinationData.js";
+import { tourPhotoCredits } from "./tourPhotoCredits.js";
+
+const photoCreditFor = (path) => {
+  const credit = tourPhotoCredits[path];
+  return credit ? {
+    photoCredit: `Photo: ${credit.artist} / Wikimedia Commons / ${credit.license}`,
+    photoCreditUrl: credit.source,
+  } : null;
+};
 
 export const tourCategories = [
   "Hill Station Getaways",
@@ -8,13 +17,14 @@ export const tourCategories = [
   "Coastal Getaways",
   "Culture & Heritage",
   "Nature & Waterfalls",
+  "Friends Trip",
 ];
 
 const coreDestinations = [
   {
     id: "kodaikanal", name: "Kodaikanal", shortName: "Kodaikanal", region: "Palani Hills · Tamil Nadu",
     slug: "/tour-packages/kodaikanal", routeSlug: "/chennai-to-kodaikanal-cab", hero: "/tours/generated/hd/kodaikanal-hero-enhanced.webp", alt: "Enhanced panoramic view of Kodaikanal Lake, boats, forested shores and Palani Hills",
-    duration: "Suggested 2–3 days", durationDays: "2–3", category: ["Hill Station Getaways", "Family Holidays", "Weekend Trips", "Outstation Road Trips"],
+    duration: "Suggested 2–3 days", durationDays: "2–3", category: ["Hill Station Getaways", "Family Holidays", "Weekend Trips", "Friends Trip", "Outstation Road Trips"],
     summary: "A relaxed hill escape with lakeside time, forested viewpoints and cool-weather walks.",
     overview: "Kodaikanal brings together wooded hills, a star-shaped lake, walking paths and waterfalls in the Palani Hills. Choose a gentle sightseeing loop or leave more time for lake-side breaks and viewpoints. The suggested plan can be adjusted around weather and access on your travel dates.",
     highlights: ["Kodai Lake", "Coaker’s Walk", "Pillar Rocks", "Silver Cascade"],
@@ -59,7 +69,7 @@ const coreDestinations = [
   {
     id: "ooty", name: "Ooty & Coonoor", shortName: "Ooty", region: "Nilgiris · Tamil Nadu",
     slug: "/tour-packages/ooty", routeSlug: "/chennai-to-ooty-cab", hero: "/tours/generated/hd/ooty.jpg", alt: "High-definition Nilgiri tea hills near Ooty and Coonoor",
-    duration: "Suggested 3–4 days", durationDays: "3–4", category: ["Hill Station Getaways", "Family Holidays", "Outstation Road Trips"],
+    duration: "Suggested 3–4 days", durationDays: "3–4", category: ["Hill Station Getaways", "Family Holidays", "Friends Trip", "Outstation Road Trips"],
     summary: "Tea country, botanical gardens, mountain views and optional heritage railway planning.",
     overview: "Ooty and nearby Coonoor offer gardens, tea landscapes and highland viewpoints in the Nilgiris. This road-trip plan uses flexible sightseeing blocks so the day can adapt to weather, traffic and attraction access.",
     highlights: ["Ooty Lake", "Government Botanical Gardens", "Doddabetta Peak", "Tea gardens", "Nilgiri Mountain Railway"],
@@ -92,7 +102,7 @@ const coreDestinations = [
   {
     id: "yercaud", name: "Yercaud", shortName: "Yercaud", region: "Shevaroy Hills · Tamil Nadu",
     slug: "/tour-packages/yercaud", hero: "/tours/generated/hd/yercaud.jpg", alt: "High-definition hillside lake and green Shevaroy Hills in Yercaud",
-    duration: "Suggested 2 days", durationDays: "2", category: ["Hill Station Getaways", "Family Holidays", "Weekend Trips", "Outstation Road Trips"],
+    duration: "Suggested 2 days", durationDays: "2", category: ["Hill Station Getaways", "Family Holidays", "Weekend Trips", "Friends Trip", "Outstation Road Trips"],
     summary: "A quieter hill break with a lake, garden stops and scenic viewpoints.",
     overview: "Yercaud sits in the Shevaroy Hills and offers an easy mix of lake-side time, viewpoints, gardens and nature walks. Waterfall access and water flow can depend on rainfall and local conditions, so confirm stops close to the travel date.",
     highlights: ["Yercaud Lake", "Anna Park", "Lady’s Seat", "Kiliyur Falls", "Botanical Garden"],
@@ -120,7 +130,7 @@ const coreDestinations = [
   {
     id: "rameswaram", name: "Rameswaram", shortName: "Rameswaram", region: "Ramanathapuram Coast · Tamil Nadu",
     slug: "/tour-packages/rameswaram", hero: "/tours/generated/hd/rameswaram.jpg", alt: "High-definition Pamban Bridge over the turquoise sea near Rameswaram",
-    duration: "Suggested 3 days", durationDays: "3", category: ["Family Holidays", "Outstation Road Trips", "Coastal Getaways"],
+    duration: "Suggested 3 days", durationDays: "3", category: ["Family Holidays", "Friends Trip", "Outstation Road Trips", "Coastal Getaways"],
     summary: "A coastal pilgrimage journey with temple time, island sights and a flexible return plan.",
     overview: "Rameswaram combines a major pilgrimage site with coastal and island sightseeing. Build in time for temple visits and allow the schedule to flex around local guidance, visitor access, weather and road conditions.",
     highlights: ["Ramanathaswamy Temple", "Agni Theertham", "Pamban Bridge", "Dhanushkodi", "Dr. A.P.J. Abdul Kalam Memorial"],
@@ -182,9 +192,17 @@ const makeAdditionalDestination = (spec) => {
     coorg: ["coorg-abbey-falls", "coorg-rajas-seat", "coorg-coffee-plantations", "coorg-madikeri-fort"],
     hampi: ["hampi-bazaar", "hampi-lotus-mahal", "hampi-queens-bath", "hampi-hemakuta-hill"],
     goa: ["goa-fontainhas", "goa-basilica-bom-jesus", "goa-calangute-beach", "goa-candolim-coast"],
+    varkala: ["varkala-cliff", "varkala-papanasam-beach", "varkala-janardanaswamy-temple", "varkala-kappil-beach"],
+    kumarakom: ["kumarakom-backwaters", "kumarakom-bird-sanctuary", "kumarakom-vembanad-lake", "kumarakom-aruvikkuzhi-falls"],
+    bekal: ["bekal-fort", "bekal-beach", "bekal-ananthapura-temple", "bekal-kasaragod-coast"],
+    thiruvananthapuram: ["thiruvananthapuram-padmanabhaswamy", "thiruvananthapuram-napier-museum", "thiruvananthapuram-kuthira-malika", "thiruvananthapuram-kovalam-beach"],
+    guruvayur: ["guruvayur-temple", "guruvayur-mammiyoor-temple", "guruvayur-punnathur-kotta", "guruvayur-chavakkad-beach"],
+    thrissur: ["thrissur-vadakkunnathan-temple", "thrissur-athirappilly-falls", "thrissur-pooram", "thrissur-sakthan-thampuran-palace"],
   };
   const attractionImages = destinationAttractionImages[spec.id]?.map((filename) => `/tours/generated/attractions/${filename}.jpg`);
-  const imageAlt = `AI-generated scenic illustration for ${spec.name}; representative artwork, not a documentary photograph`;
+  const imageAlt = spec.heroAlt || (tourPhotoCredits[image]
+    ? `Travel photograph of ${spec.name}, ${spec.state}`
+    : `AI-generated scenic illustration for ${spec.name}; representative artwork, not a documentary photograph`);
   const mahabalipuramAttractions = [
     ["Shore Temple", "Pallava-era stone shrines beside the Bay of Bengal.", "shore-temple"],
     ["Pancha Rathas", "Monolithic rock-cut monuments traditionally known as the Five Rathas.", "pancha-rathas"],
@@ -214,13 +232,18 @@ const makeAdditionalDestination = (spec) => {
       alt: `AI-generated illustrative artwork for ${name} in Mahabalipuram`,
       credit: "AI-generated illustrative artwork; verify site appearance and access locally",
     }))
-    : spec.highlights.slice(0, 4).map((name, index) => ({
-      name,
-      description: `A well-known ${spec.experience.toLowerCase()} stop to consider during your ${spec.name} visit. Confirm current access and local timings before travel.`,
-      image: attractionImages?.[index] || image,
-      alt: `AI-generated ${spec.name} destination scenery illustration`,
-      credit: "AI-generated destination illustration",
-    }));
+    : spec.highlights.slice(0, 4).map((name, index) => {
+      const attractionImage = attractionImages?.[index] || image;
+      const photo = photoCreditFor(attractionImage);
+      return {
+        name,
+        description: `A well-known ${spec.experience.toLowerCase()} stop to consider during your ${spec.name} visit. Confirm current access and local timings before travel.`,
+        image: attractionImage,
+        alt: `${name} in ${spec.name}, ${spec.state}`,
+        credit: photo?.photoCredit || "AI-generated destination illustration",
+        ...(photo ? { creditUrl: photo.photoCreditUrl } : {}),
+      };
+    });
   const itinerary = spec.id === "pondicherry" ? [
     { day: "Day 1", title: "French Quarter and seafront", text: "Drive to Puducherry and explore the French Quarter, Basilica and Promenade at an easy pace. Visit the Ashram according to its current visitor guidance.", image: "/tours/generated/destinations/pondicherry-french-quarter.jpg" },
     { day: "Day 2", title: "Auroville and Chunnambar", text: "Plan Auroville with advance attention to Matrimandir visitor rules, then consider Chunnambar if boat services are operating before returning to Chennai.", image: "/tours/generated/destinations/pondicherry-auroville.jpg" },
@@ -238,6 +261,7 @@ const makeAdditionalDestination = (spec) => {
     slug: `/tour-packages/${spec.id}`,
     hero: image,
     alt: imageAlt,
+    ...(photoCreditFor(image) || {}),
     durationDays: String(spec.durationDays),
     duration: `Suggested ${spec.durationDays} days`,
     category: spec.category || ["Family Holidays", "Outstation Road Trips"],

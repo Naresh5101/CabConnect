@@ -25,6 +25,21 @@
 .temple-package-callout button{padding:9px 11px;background:#20392e;color:#fff;border-color:#20392e;white-space:nowrap}
 .temple-package-callout button span{padding-left:7px;color:#b7f36b}
 .temple-custom-hint{margin:9px 0;color:#6c7970;font-size:10px;line-height:1.5}
+.temple-custom-entry{margin:11px 0}
+.temple-custom-toggle{width:100%;display:flex;align-items:center;gap:5px;padding:10px 12px;border:1px dashed #b9c9b1;border-radius:8px;background:#fbfdf9;color:#4d6651;font-family:inherit;font-size:10px;font-weight:600;text-align:left;cursor:pointer}
+.temple-custom-toggle span{color:#748575;font-weight:500}
+.temple-custom-toggle b{margin-left:auto;font-size:15px;line-height:1;color:#3c6b45}
+.temple-custom-toggle:hover{background:#f4f9ef;border-color:#93ac87}
+.temple-custom-form{margin-top:8px;padding:13px;border:1px solid #dfe9d7;border-radius:9px;background:#f7faf3}
+.temple-custom-form>p{margin:0 0 10px;color:#6a7a6d;font-size:9px;line-height:1.55}
+.temple-custom-fields{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.temple-custom-fields .field:first-child{grid-column:1/-1}
+.temple-custom-form .field span{font-size:9px}
+.temple-custom-form .field input{height:36px;font-size:10px}
+.temple-custom-error{margin:9px 0 0!important;color:#a43f2f!important;font-size:9px!important}
+.temple-custom-add-button{margin-top:10px;padding:9px 12px;border:1px solid #244333;border-radius:7px;background:#244333;color:#fff;font-family:inherit;font-size:9px;font-weight:700;cursor:pointer}
+.temple-custom-message{margin:7px 0 0;color:#41684a;font-size:9px;line-height:1.5}
+.temple-card-custom-label{align-self:center;color:#8b6a3c;font-size:8px;font-weight:700}
 .temple-card-list{display:grid;gap:8px;max-height:760px;overflow:auto;padding:1px 4px 1px 1px;scrollbar-width:thin}
 .temple-card{display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:start;gap:11px;padding:12px;border:1px solid #e2e8df;border-radius:9px;background:#fff;transition:border .2s,background .2s}
 .temple-card.selected{border-color:#91b77c;background:#f7fbf3}
@@ -41,8 +56,9 @@
 .temple-facts{display:flex;flex-wrap:wrap;gap:3px 10px;margin:5px 0;color:#728075;font-size:9px;line-height:1.5}
 .temple-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .temple-tags span{padding:3px 6px;border-radius:4px;background:#f2f4ef;color:#778278;font-size:7px}
-.temple-card-links{display:flex;gap:12px;margin-top:7px}
+.temple-card-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:7px}
 .temple-card-links a{color:#557854;font-size:8px;font-weight:700}
+.temple-card-links .temple-photo-credit{color:#819083;font-size:8px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
 .temple-select-button{align-self:center;padding:8px 9px;white-space:nowrap}
 .temple-card.selected .temple-select-button{background:#e8f1e1;border-color:#c7d9bb}
 .temple-empty-state{padding:20px;text-align:center;color:#778278;font-size:11px}
@@ -193,3 +209,4 @@
 /* Comfortable touch targets on phones. */
 @media(max-width:700px){.temple-category-list button{min-height:44px}.temple-card-links a,.temple-select-button,.temple-clear-button,.temple-package-callout button,.current-location-button,.map-pick-button,.route-suggestion-actions button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}}
 @media(hover:none) and (pointer:coarse){.temple-category-list button,.temple-card-links a,.temple-select-button,.temple-clear-button{min-height:44px;display:inline-flex;align-items:center}}
+@media(max-width:700px){.temple-custom-fields{grid-template-columns:1fr}.temple-custom-fields .field:first-child{grid-column:auto}.temple-custom-toggle{min-height:44px}.temple-custom-add-button{min-height:44px}}

@@ -28,18 +28,30 @@ test("destination records have unique routes, accessible images, itinerary, attr
 
 test("catalog categories cover requested package types and destination cards never promise a price", () => {
   assert.deepEqual(tourCategories, [
-    "Hill Station Getaways", "Family Holidays", "Weekend Trips", "Outstation Road Trips", "Coastal Getaways", "Culture & Heritage", "Nature & Waterfalls",
+    "Hill Station Getaways", "Family Holidays", "Weekend Trips", "Outstation Road Trips", "Coastal Getaways", "Culture & Heritage", "Nature & Waterfalls", "Friends Trip",
   ]);
   assert.ok(destinations.every((destination) => !destination.category.includes("Pilgrimage Tours")));
+  assert.ok(destinations.some((destination) => destination.category.includes("Friends Trip")));
   assert.ok(destinations.every((destination) => !/₹|INR\s?\d|\$\d/.test(destination.summary)));
 });
 
 test("the catalogue includes popular destinations from each requested state", () => {
   const states = new Set(destinations.map((destination) => destination.state));
   for (const state of ["Tamil Nadu", "Kerala", "Andhra Pradesh", "Karnataka", "Goa"]) assert.ok(states.has(state), `${state} should be available`);
-  for (const name of ["Madurai", "Kanyakumari", "Munnar", "Tirupati & Tirumala", "Araku Valley", "Bengaluru", "Mysuru", "Goa"]) {
+  for (const name of ["Madurai", "Kanyakumari", "Munnar", "Tirupati & Tirumala", "Araku Valley", "Bengaluru", "Mysuru", "Goa", "Varkala", "Kumarakom", "Bekal", "Guruvayur", "Thrissur"]) {
     if (["Madurai", "Tirupati & Tirumala"].includes(name)) {
       assert.ok(!destinations.some((destination) => destination.name === name), `${name} belongs in the separate temple tours area`);
     } else assert.ok(destinations.some((destination) => destination.name === name), `${name} should be listed`);
   }
+});
+
+test("the new Kerala destinations carry photo attribution and Friends Trip coverage", () => {
+  for (const id of ["varkala", "kumarakom", "bekal", "thiruvananthapuram", "guruvayur", "thrissur"]) {
+    const destination = destinations.find((item) => item.id === id);
+    assert.ok(destination, `${id} should exist`);
+    assert.match(destination.photoCredit, /Wikimedia Commons/i);
+    assert.match(destination.photoCreditUrl, /^https:\/\/commons\.wikimedia\.org\//);
+    assert.ok(destination.attractions.every((attraction) => attraction.creditUrl && /^Photo: /.test(attraction.credit)));
+  }
+  assert.ok(destinations.filter((destination) => destination.category.includes("Friends Trip")).length >= 8);
 });

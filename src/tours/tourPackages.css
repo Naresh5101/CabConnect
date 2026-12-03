@@ -62,3 +62,8 @@
 @media(max-width:700px){.tour-category-list button{min-height:44px;display:inline-flex;align-items:center;justify-content:center}.tour-arrow-link,.tour-back-link{min-height:44px;display:inline-flex;align-items:center}}
 @media(hover:none) and (pointer:coarse){.tour-category-list button,.tour-arrow-link,.tour-back-link{min-height:44px;display:inline-flex;align-items:center}}
 .tour-form-notice.is-error{border:1px solid #f0c8c3;background:#fdecea;color:#8a2c25}
+
+.tour-hero-credit{display:inline-block;margin-top:11px;color:#ffffffcc;font-size:9px;letter-spacing:.01em;text-decoration:underline;text-underline-offset:2px}
+.tour-hero-credit:hover{color:#fff}
+.tour-attraction-credit{display:inline-block;margin-top:7px;color:#718075;font-size:8px;line-height:1.45;text-decoration:underline;text-underline-offset:2px}
+.tour-attraction-credit:hover{color:#426c49}

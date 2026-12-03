@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { templeCategories, temples } from "./templeData.js";
+import { templePhotoCredits } from "./templePhotoCredits.js";
 import {
   buildTempleWhatsAppMessage,
   buildTempleDayPlan,
@@ -18,7 +19,8 @@ import { limitPhoneDigits } from "../utils/phoneInput.js";
 import { getTourVehicleOptions, TEMPO_TRAVELLER_VEHICLE } from "../tours/tourVehicles.js";
 import RequestConfirmation from "../components/RequestConfirmation.jsx";
 
-const arupadaiIds = temples.filter((temple) => temple.categories.includes("arupadai")).map(({ id }) => id);
+const numberWords = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const countWord = (count) => numberWords[count] || String(count);
 const money = (amount) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Math.round(amount));
 
 function TempleImage({ temple }) {
@@ -28,13 +30,17 @@ function TempleImage({ temple }) {
       <span className="temple-fallback-icon" aria-hidden="true">⌂</span><small>{temple.town.split(",")[0]}</small>
     </div>;
   }
+  const credit = templePhotoCredits[temple.image];
+  const alt = credit?.license === "Illustrative artwork"
+    ? `Illustrative artwork of ${temple.name}; a representative image, not a documentary photograph`
+    : `Photograph of ${temple.name} in ${temple.town}`;
   return <div className="temple-image-wrap">
-    <img className="temple-thumbnail" src={temple.image} alt={`AI-generated illustration of ${temple.name}; not a verified photograph.`} loading="lazy" onError={() => setFailed(true)} />
+    <img className="temple-thumbnail" src={temple.image} alt={alt} loading="lazy" onError={() => setFailed(true)} />
   </div>;
 }
 
 function directionsUrl(temple) {
-  const destination = `${temple.name}, ${temple.town}, ${temple.district}, ${temple.state}, India`;
+  const destination = [temple.name, temple.town, temple.district, temple.state, "India"].filter(Boolean).join(", ");
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
 }
 
@@ -43,6 +49,13 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
   const [categoryId, setCategoryId] = useState("arupadai");
   const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState([]);
+  const [customTemples, setCustomTemples] = useState([]);
+  const [customName, setCustomName] = useState("");
+  const [customTown, setCustomTown] = useState("");
+  const [customState, setCustomState] = useState("Tamil Nadu");
+  const [customFormOpen, setCustomFormOpen] = useState(false);
+  const [customError, setCustomError] = useState("");
+  const [customMessage, setCustomMessage] = useState("");
   const [start, setStart] = useState({ value: "Chennai, Tamil Nadu", coordinates: null });
   const [travelDate, setTravelDate] = useState("");
   const [travellers, setTravellers] = useState("2");
@@ -66,13 +79,25 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
   const [savedRequestId, setSavedRequestId] = useState("");
   const [submissionId, setSubmissionId] = useState(createSubmissionId);
 
-  const selectedTemples = useMemo(() => selectedIds.map((id) => temples.find((temple) => temple.id === id)).filter(Boolean), [selectedIds]);
+  const selectedTemples = useMemo(() => selectedIds.map((id) => customTemples.find((temple) => temple.id === id) || temples.find((temple) => temple.id === id)).filter(Boolean), [customTemples, selectedIds]);
   const templeDayPlan = useMemo(() => buildTempleDayPlan(selectedTemples), [selectedTemples]);
   const minimumDays = Math.max(1, templeDayPlan.length);
   const tripDays = Math.max(Number(days) || 1, minimumDays);
   const dayOptions = [...new Set([1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 14, minimumDays, Number(days)])].sort((a, b) => a - b);
   const publishedTemples = useMemo(() => temples.filter((temple) => !unpublishedTempleIds.includes(temple.id)), [unpublishedTempleIds]);
-  const visibleTemples = useMemo(() => filterTempleCatalogue(publishedTemples, categoryId, query), [categoryId, publishedTemples, query]);
+  const visibleCatalogue = useMemo(() => filterTempleCatalogue(publishedTemples, categoryId, query), [categoryId, publishedTemples, query]);
+  const visibleCustomTemples = useMemo(
+    () => categoryId === "all" || categoryId === "custom" ? filterTempleCatalogue(customTemples, categoryId, query) : [],
+    [categoryId, customTemples, query],
+  );
+  const visibleTemples = useMemo(() => [...visibleCustomTemples, ...visibleCatalogue], [visibleCatalogue, visibleCustomTemples]);
+  const activeCategory = templeCategories.find((category) => category.id === categoryId) || null;
+  const categoryTemples = useMemo(
+    () => categoryId === "all" || categoryId === "custom" ? [] : publishedTemples.filter((temple) => temple.categories.includes(categoryId)),
+    [categoryId, publishedTemples],
+  );
+  const categoryFullySelected = categoryTemples.length > 0 && categoryTemples.every((temple) => selectedIds.includes(temple.id));
+  const catalogueCount = publishedTemples.length + customTemples.length;
   const vehicle = vehicleOptions.find((item) => item.id === vehicleId) || vehicleOptions[0];
   const routeDistance = routeEstimate?.distanceKm ?? null;
   const fare = routeEstimate && vehicle && vehicle.id !== TEMPO_TRAVELLER_VEHICLE.id
@@ -130,11 +155,52 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
     setCoordinatesById({});
     setRouteError("");
     setNotice("");
+    setCustomMessage("");
   }
 
-  function selectAllArupadai() {
-    setCategoryId("arupadai");
-    setSelectedIds((current) => [...new Set([...current, ...arupadaiIds])]);
+  function toggleCategorySelection() {
+    if (!categoryTemples.length) return;
+    setSelectedIds((current) => categoryFullySelected
+      ? current.filter((id) => !categoryTemples.some((temple) => temple.id === id))
+      : [...new Set([...current, ...categoryTemples.map(({ id }) => id)])]);
+    setRouteEstimate(null);
+    setEstimateError("");
+    setSuggestedIds([]);
+    setRouteError("");
+    setNotice("");
+    setCustomMessage("");
+  }
+
+  function addCustomTemple(event) {
+    event.preventDefault();
+    const name = customName.trim();
+    const town = customTown.trim();
+    const state = customState.trim();
+    if (!name || !town) {
+      setCustomError("Enter the temple name and the town or city it is in.");
+      return;
+    }
+    const id = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const customTemple = {
+      id,
+      name,
+      deity: "Custom temple stop",
+      town,
+      district: town.split(",").map((part) => part.trim()).filter(Boolean).at(-1) || town,
+      state: state || "Tamil Nadu",
+      categories: ["custom"],
+      image: null,
+      coordinates: null,
+      source: "Custom temple stop supplied by the traveller.",
+      custom: true,
+    };
+    setCustomTemples((current) => [...current, customTemple]);
+    setSelectedIds((current) => [...current, id]);
+    setCustomName("");
+    setCustomTown("");
+    setCustomError("");
+    setCustomFormOpen(false);
+    setCustomMessage(`${name} was added to your route as a custom temple stop.`);
     setRouteEstimate(null);
     setEstimateError("");
     setSuggestedIds([]);
@@ -252,6 +318,12 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
 
   function startAnotherRequest() {
     setSelectedIds([]);
+    setCustomTemples([]);
+    setCustomName("");
+    setCustomTown("");
+    setCustomFormOpen(false);
+    setCustomError("");
+    setCustomMessage("");
     setStart({ value: "Chennai, Tamil Nadu", coordinates: null });
     setTravelDate("");
     setTravellers("2");
@@ -281,7 +353,7 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
             <h1 id="temple-tour-title">Temple tours,<br /><em>your way.</em></h1>
             <div className="temple-intro-points"><span><i>✓</i> Curated temple circuits</span><span><i>✓</i> Your stops, your order</span></div>
           </div>
-          <p>Explore celebrated temples across Tamil Nadu, then shape a pilgrimage around the places and pace that matter to you.</p>
+          <p>Explore celebrated temples across South India, then shape a pilgrimage around the places and pace that matter to you.</p>
         </div>
 
         <div className="temple-tour-layout">
@@ -297,29 +369,56 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
               <button type="button" className="temple-clear-button" onClick={clearSelection} disabled={!selectedIds.length}>Clear selection</button>
             </div>
             <div className="temple-category-list" role="group" aria-label="Filter temples by category">
-              <button type="button" aria-pressed={categoryId === "all"} className={categoryId === "all" ? "active" : ""} onClick={() => setCategoryId("all")}>All temples <small>{publishedTemples.length}</small></button>
+              <button type="button" aria-pressed={categoryId === "all"} className={categoryId === "all" ? "active" : ""} onClick={() => setCategoryId("all")}>All temples <small>{catalogueCount}</small></button>
               {templeCategories.map((category) => {
-                const count = category.id === "custom" ? publishedTemples.length : publishedTemples.filter((temple) => temple.categories.includes(category.id)).length;
+                const count = category.id === "custom" ? catalogueCount : publishedTemples.filter((temple) => temple.categories.includes(category.id)).length;
                 return <button type="button" key={category.id} aria-pressed={categoryId === category.id} className={categoryId === category.id ? "active" : ""} onClick={() => setCategoryId(category.id)}>{category.label}<small>{count}</small></button>;
               })}
             </div>
-            <div className="temple-package-callout">
-              <div><strong>Arupadai Veedu · all six</strong><small>Add the six Murugan abodes to your list. You can remove or reorder any stop.</small></div>
-              <button type="button" onClick={selectAllArupadai}>Select all six <span>↗</span></button>
+            {activeCategory && categoryTemples.length > 0 && <div className="temple-package-callout">
+              <div>
+                <strong>{activeCategory.label} · {categoryTemples.length === 1 ? "one temple" : `all ${countWord(categoryTemples.length)}`}</strong>
+                <small>{categoryTemples.length === 1 ? "Add this temple" : `Add all ${countWord(categoryTemples.length)} temples in this circuit`} to your list. You can remove or reorder any stop.</small>
+              </div>
+              <button type="button" onClick={toggleCategorySelection} aria-pressed={categoryFullySelected}>{categoryFullySelected ? (categoryTemples.length === 1 ? "Remove temple" : "Unselect all") : categoryTemples.length === 1 ? "Add temple" : `Select all ${countWord(categoryTemples.length)}`} <span>{categoryFullySelected ? "−" : "↗"}</span></button>
+            </div>}
+            <div className="temple-custom-entry">
+              <button type="button" className="temple-custom-toggle" aria-expanded={customFormOpen} onClick={() => { setCustomFormOpen((open) => !open); setCustomError(""); }}>
+                <span>Can’t find your temple?</span> Add a custom stop <b>{customFormOpen ? "−" : "+"}</b>
+              </button>
+              {customFormOpen && <form className="temple-custom-form" onSubmit={addCustomTemple}>
+                <p>Add any temple that is not in the catalogue. It will join your route and we’ll confirm the exact location when we quote.</p>
+                <div className="temple-custom-fields">
+                  <label className="field"><span>Temple name <b>*</b></span><input required maxLength={90} value={customName} onChange={(event) => setCustomName(event.target.value)} placeholder="e.g. Kallazhagar Temple" /></label>
+                  <label className="field"><span>Town or city <b>*</b></span><input required maxLength={90} value={customTown} onChange={(event) => setCustomTown(event.target.value)} placeholder="e.g. Alagar Kovil, Madurai" /></label>
+                  <label className="field"><span>State</span><input list="temple-state-options" maxLength={50} value={customState} onChange={(event) => setCustomState(event.target.value)} placeholder="Tamil Nadu" /></label>
+                </div>
+                <datalist id="temple-state-options"><option>Tamil Nadu</option><option>Puducherry</option><option>Andhra Pradesh</option><option>Kerala</option><option>Karnataka</option><option>Goa</option><option>Telangana</option></datalist>
+                {customError && <p className="temple-custom-error" role="alert">{customError}</p>}
+                <button type="submit" className="temple-custom-add-button">Add custom temple to route</button>
+              </form>}
+              {customMessage && <p className="temple-custom-message" role="status">{customMessage}</p>}
             </div>
-            {categoryId === "custom" && <p className="temple-custom-hint">Custom tour mode: browse any category and add just the temples you want.</p>}
+            {categoryId === "custom" && <p className="temple-custom-hint">Custom tour mode: browse any category and add just the temples you want. Custom stops you add appear here.</p>}
             <div className="temple-results-label" aria-live="polite"><span>{visibleTemples.length} {visibleTemples.length === 1 ? "temple" : "temples"} found</span>{selectedIds.length > 0 && <span>{selectedIds.length} in your route</span>}</div>
             <div className="temple-card-list" aria-live="polite">
               {visibleTemples.map((temple) => {
                 const isSelected = selectedIds.includes(temple.id);
+                const photoCredit = templePhotoCredits[temple.image];
                 return <article className={`temple-card ${isSelected ? "selected" : ""}`} key={temple.id}>
                   <TempleImage temple={temple} />
                   <div className="temple-card-copy">
                     <div className="temple-card-title"><h4>{temple.name}</h4><span className={`temple-state ${temple.state === "Tamil Nadu" ? "in-state" : "out-state"}`}>{temple.state === "Tamil Nadu" ? "Tamil Nadu" : `Outside Tamil Nadu · ${temple.state}`}</span></div>
                     {temple.tamilName && <p className="temple-tamil" lang="ta">{temple.tamilName}</p>}
-                    <p className="temple-facts"><span>{temple.deity}</span><span>{temple.town} · {temple.district} district</span></p>
+                    <p className="temple-facts"><span>{temple.deity}</span><span>{temple.custom ? temple.town : `${temple.town} · ${temple.district} district`}</span></p>
                     <div className="temple-tags">{temple.categories.map((id) => <span key={id}>{templeCategories.find((category) => category.id === id)?.label || id}</span>)}</div>
-                    <div className="temple-card-links"><a href={directionsUrl(temple)} target="_blank" rel="noreferrer">Directions ↗</a><a href={temple.source.slice(temple.source.indexOf("https://"))} target="_blank" rel="noreferrer">Source ↗</a></div>
+                    <div className="temple-card-links">
+                      <a href={directionsUrl(temple)} target="_blank" rel="noreferrer">Directions ↗</a>
+                      {temple.source?.includes("https://") ? <a href={temple.source.slice(temple.source.indexOf("https://"))} target="_blank" rel="noreferrer">Source ↗</a> : <span className="temple-card-custom-label">Custom stop added by you</span>}
+                      {photoCredit && (photoCredit.source
+                        ? <a className="temple-photo-credit" href={photoCredit.source} target="_blank" rel="noreferrer">Photo: {photoCredit.artist} / {photoCredit.license} ↗</a>
+                        : <span className="temple-photo-credit">Illustration: {photoCredit.artist}</span>)}
+                    </div>
                   </div>
                   <button type="button" className="temple-select-button" aria-pressed={isSelected} onClick={() => toggleTemple(temple.id)}>{isSelected ? "Selected ✓" : "Add temple +"}</button>
                 </article>;

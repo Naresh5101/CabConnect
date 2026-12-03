@@ -6,14 +6,25 @@ import { fetchWithNetworkRetry } from "../utils/networkFetch.js";
 
 export function filterTempleCatalogue(records, categoryId = "all", query = "") {
   const normalized = query.trim().toLocaleLowerCase();
-  return records.filter((temple) => {
+  const categoryNamesFor = (temple) => temple.categories.map((id) => templeCategories.find((category) => category.id === id)?.label || id).join(" ");
+  const searchFieldsFor = (temple) => [temple.name, temple.tamilName, temple.aliases?.join(" "), temple.deity, temple.town, temple.district, temple.state, categoryNamesFor(temple)];
+  const matches = records.filter((temple) => {
     const inCategory = categoryId === "all" || categoryId === "custom" || temple.categories.includes(categoryId);
     if (!inCategory) return false;
     if (!normalized) return true;
-    const categoryNames = temple.categories.map((id) => templeCategories.find((category) => category.id === id)?.label || id).join(" ");
-    return [temple.name, temple.tamilName, temple.deity, temple.town, temple.district, temple.state, categoryNames]
-      .filter(Boolean).join(" ").toLocaleLowerCase().includes(normalized);
+    return searchFieldsFor(temple).filter(Boolean).join(" ").toLocaleLowerCase().includes(normalized);
   });
+  if (!normalized) return matches;
+
+  // Put name matches first, then Tamil name, aliases, deity, town, district,
+  // state and category. This keeps a search such as "Tirupati" focused on the
+  // temple itself while still returning nearby records whose district is Tirupati.
+  const fieldScore = (temple) => searchFieldsFor(temple)
+    .findIndex((value) => String(value || "").toLocaleLowerCase().includes(normalized));
+  return matches
+    .map((temple, index) => ({ temple, index, score: fieldScore(temple) }))
+    .sort((first, second) => first.score - second.score || first.index - second.index)
+    .map(({ temple }) => temple);
 }
 
 export function toggleTempleSelection(selectedIds, templeId) {

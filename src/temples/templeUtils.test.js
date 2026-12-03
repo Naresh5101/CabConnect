@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { temples } from "./templeData.js";
+import { templePhotoCredits } from "./templePhotoCredits.js";
 import {
   buildTempleWhatsAppMessage,
   buildTempleDayPlan,
@@ -21,11 +23,59 @@ test("catalogue records are unique and all six Arupadai temples are selectable",
   assert.ok(arupadaiTemples.every(({ coordinates }) => Number.isFinite(coordinates?.lat) && Number.isFinite(coordinates?.lon)));
 });
 
+test("every temple has a local image and an image credit", () => {
+  for (const temple of temples) {
+    assert.ok(temple.image, `${temple.id} should have an image`);
+    assert.ok(existsSync(`public${temple.image}`), `${temple.image} should exist`);
+    assert.ok(templePhotoCredits[temple.image], `${temple.image} should have credit metadata`);
+  }
+});
+
+test("Tirupati and Sabarimala are available as pilgrimage stops", () => {
+  const tirupati = temples.find(({ id }) => id === "tirupati");
+  const sabarimala = temples.find(({ id }) => id === "sabarimala");
+  assert.equal(tirupati?.state, "Andhra Pradesh");
+  assert.ok(tirupati?.categories.includes("pilgrimage"));
+  assert.equal(sabarimala?.state, "Kerala");
+  assert.ok(sabarimala?.categories.includes("sabarimala"));
+  assert.equal(filterTempleCatalogue(temples, "sabarimala").length, 1);
+  assert.ok(Number.isFinite(tirupati?.coordinates?.lat) && Number.isFinite(sabarimala?.coordinates?.lon));
+});
+
+test("custom temple stops geocode and appear in route requests", () => {
+  const customTemple = {
+    id: "custom-kallazhagar",
+    name: "Kallazhagar Temple",
+    town: "Alagar Kovil, Madurai",
+    district: "Madurai",
+    state: "Tamil Nadu",
+    categories: ["custom"],
+  };
+  assert.equal(filterTempleCatalogue([customTemple], "custom").length, 1);
+  assert.equal(buildTempleGeocodeQuery(customTemple), "Kallazhagar Temple, Alagar Kovil, Madurai, Tamil Nadu, India");
+  const message = buildTempleWhatsAppMessage({
+    category: "Custom Temple Tour",
+    temples: [customTemple],
+    start: "Chennai, Tamil Nadu",
+    days: 1,
+    travellers: 2,
+    vehicle: { label: "Dzire" },
+  });
+  assert.ok(message.includes("1. Kallazhagar Temple — Alagar Kovil, Madurai, Tamil Nadu"));
+  assert.match(message, /Day 1: Kallazhagar Temple/);
+  assert.match(message, /Route\/fare estimate: Not available/i);
+});
+
 test("category filtering, text search and custom browsing return relevant records", () => {
   assert.equal(filterTempleCatalogue(temples, "arupadai").length, 6);
   assert.equal(filterTempleCatalogue(temples, "amman").some(({ id }) => id === "meenakshi"), true);
   assert.equal(filterTempleCatalogue(temples, "all", "திருச்செந்தூர்")[0]?.id, "tiruchendur");
   assert.equal(filterTempleCatalogue(temples, "custom").length, temples.length);
+  const tirupatiResults = filterTempleCatalogue(temples, "all", "Tirupati");
+  assert.equal(tirupatiResults[0]?.id, "tirupati");
+  assert.ok(tirupatiResults.some(({ id }) => id === "srikalahasti"));
+  assert.equal(filterTempleCatalogue(temples, "all", "Thirupathi")[0]?.id, "tirupati");
+  assert.equal(filterTempleCatalogue(temples, "all", "Kalkasthi")[0]?.id, "srikalahasti");
 });
 
 test("selection toggles preserve order and support mixing categories", () => {

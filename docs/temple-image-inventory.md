@@ -1,47 +1,60 @@
 # Temple image inventory
 
-The current catalogue has 39 unique temple records. Category membership below includes every category assigned to each record; Custom Temple Tour is a builder mode that lets customers combine any listed temples.
+The catalogue has 45 unique temple records across 11 published categories, plus the Custom Temple Tour builder mode. Every record now has a local image.
 
-There are 14 unique AI-generated images integrated as local JPEG files. The remaining 25 records are marked as pending for the later update requested. Generated images are illustrative concepts, not authentic photographs; each requires architectural review before being described as an exact depiction.
+25 images are licensed Wikimedia Commons photographs, cropped to 720 × 480 or 720 × 540 for the catalogue cards. 20 images are CabConnect illustrations (existing AI-generated artwork and six newly rendered schematic images) and are representative artwork, not documentary photographs. Follow each source link for the original file and full licence terms.
 
-| Temple | Category | Filename | Format | Dimensions | Status | Accuracy review |
+| Temple | Categories | File | Dimensions | Image type | Credit | Source |
 |---|---|---|---|---|---|---|
-| Thiruparankundram Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Tamil Nadu Pilgrimage | thiruparankundram-murugan.jpg | JPEG | 1536 × 1024 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Tiruchendur Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Tamil Nadu Pilgrimage | tiruchendur-murugan.jpg | JPEG | 1536 × 1024 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Palani Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Tamil Nadu Pilgrimage | palani-murugan.jpg | JPEG | 1536 × 1024 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Swamimalai Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Tamil Nadu Pilgrimage | swamimalai-murugan.jpg | JPEG | 1536 × 1024 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Thiruthani Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Tamil Nadu Pilgrimage | thiruthani-murugan.jpg | JPEG | 1536 × 1024 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Pazhamudircholai Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Tamil Nadu Pilgrimage | pazhamudircholai-murugan.jpg | JPEG | 1536 × 1024 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Suryanar Kovil | Navagraha Temples, Tamil Nadu Pilgrimage | suryanar-kovil.jpg | JPEG | 1448 × 1086 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Thingalur Kailasanathar Temple | Navagraha Temples, Famous Shiva Temples | thingalur-kailasanathar.jpg | JPEG | 1448 × 1086 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Vaitheeswaran Koil | Navagraha Temples, Famous Shiva Temples, Tamil Nadu Pilgrimage | vaitheeswaran-koil.jpg | JPEG | 1448 × 1086 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Thiruvenkadu Swetharanyeswarar Temple | Navagraha Temples, Famous Shiva Temples | thiruvenkadu-swetharanyeswarar.jpg | JPEG | 1448 × 1086 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Apatsahayesvarar Temple, Alangudi | Navagraha Temples, Famous Shiva Temples | alangudi-apatsahayesvarar.jpg | JPEG | 1448 × 1086 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Kanjanur Agneeswarar Temple | Navagraha Temples, Famous Shiva Temples | kanjanur-agneeswarar.jpg | JPEG | 1448 × 1086 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Thirunallar Saniswaran Temple | Navagraha Temples, Famous Shiva Temples | thirunallar-saniswaran.jpg | JPEG | 1448 × 1086 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Thirunageswaram Naganathaswamy Temple | Navagraha Temples, Famous Shiva Temples | thirunageswaram-naganathaswamy.jpg | JPEG | 1448 × 1086 | Generated, integrated | Requires review; AI concept, not verified as exact depiction |
-| Keezhperumpallam Naganathaswamy Temple | Navagraha Temples, Famous Shiva Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Ekambareswarar Temple | Pancha Bhoota Sthalams, Famous Shiva Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Jambukeswarar Temple | Pancha Bhoota Sthalams, Famous Shiva Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Arunachaleswarar Temple | Pancha Bhoota Sthalams, Famous Shiva Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Srikalahasteeswara Temple | Pancha Bhoota Sthalams, Famous Shiva Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Chidambaram Nataraja Temple | Pancha Bhoota Sthalams, Famous Shiva Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Srivaikuntam Vaikuntanathar Temple | Navatirupathi, Famous Vishnu Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Natham Vijayasana Perumal Temple | Navatirupathi, Famous Vishnu Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Thirupuliyangudi Perumal Temple | Navatirupathi, Famous Vishnu Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Alwarthirunagari Adinathar Temple | Navatirupathi, Famous Vishnu Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Thenthiruperai Makara Nedunkuzhaikathar Temple | Navatirupathi, Famous Vishnu Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Thirukolur Vaithamanidhi Perumal Temple | Navatirupathi, Famous Vishnu Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Tholaivillimangalam Devapiran Temple | Navatirupathi, Famous Vishnu Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Tholaivillimangalam Aravindalochanar Temple | Navatirupathi, Famous Vishnu Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Perungulam Mayakoothar Temple | Navatirupathi, Famous Vishnu Temples | — | — | — × — | Needs generation | Not generated; pending later update |
-| Meenakshi Amman Temple | Amman Temples, Famous Shiva Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Kamakshi Amman Temple | Amman Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Samayapuram Mariamman Temple | Amman Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Kanyakumari Bhagavathy Amman Temple | Amman Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Brihadeeswarar Temple | Famous Shiva Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Kapaleeswarar Temple | Famous Shiva Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Ramanathaswamy Temple | Famous Shiva Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Sri Ranganathaswamy Temple | Famous Vishnu Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Varadaraja Perumal Temple | Famous Vishnu Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
-| Marudamalai Murugan Temple | Famous Murugan Temples, Tamil Nadu Pilgrimage | — | — | — × — | Needs generation | Not generated; pending later update |
+| Alwarthirunagari Adinathar Temple | Navatirupathi, Famous Vishnu Temples, Pilgrimage Temples | `navatirupathi/alwarthirunagari.jpg` | 720 × 480 | Wikimedia Commons photograph | Madhavan. A / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Alwarthirunagari_Perumal_Temple_01.jpg) |
+| Apatsahayesvarar Temple, Alangudi | Navagraha Temples, Famous Shiva Temples | `navagraha/alangudi-apatsahayesvarar.jpg` | 720 × 540 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Arunachaleswarar Temple | Pancha Bhoota Sthalams, Famous Shiva Temples, Pilgrimage Temples | `pancha-bhoota/arunachaleswarar.jpg` | 720 × 480 | Wikimedia Commons photograph | N. Vivekananthamoorthy / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Thiruvannamalai_Arunachaleswarar_Temple_Rajagopuram.jpg) |
+| Brihadeeswarar Temple | Famous Shiva Temples, Pilgrimage Temples | `shiva/brihadeeswarar.jpg` | 720 × 480 | Wikimedia Commons photograph | Gunasegar M / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Brihadeeswarar_Temple_Tanjore.jpg) |
+| Chidambaram Nataraja Temple | Pancha Bhoota Sthalams, Famous Shiva Temples, Pilgrimage Temples | `pancha-bhoota/chidambaram-nataraja.jpg` | 720 × 480 | Wikimedia Commons photograph | Nittavinoda / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Temple_Tank_in_Nataraja_Temple,_Chidambaram.jpg) |
+| Ekambareswarar Temple | Pancha Bhoota Sthalams, Famous Shiva Temples, Pilgrimage Temples, Kanchipuram Temples | `pancha-bhoota/ekambareswarar.jpg` | 720 × 480 | Wikimedia Commons photograph | tshrinivasan / CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Ekambareswarar_Temple_Kanchipuram.jpeg) |
+| Jambukeswarar Temple | Pancha Bhoota Sthalams, Famous Shiva Temples, Pilgrimage Temples | `pancha-bhoota/jambukeswarar.jpg` | 720 × 480 | Wikimedia Commons photograph | Ssriram mt / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Jambukeswarar_01.jpg) |
+| Kailasanathar Temple | Famous Shiva Temples, Pilgrimage Temples, Kanchipuram Temples | `shiva/kailasanathar-kanchipuram.jpg` | 720 × 480 | Wikimedia Commons photograph | Pinakpani / CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Kanchi_Kailasanathar_Temple_at_Kanchipuram,_Tamil_Nadu_01.jpg) |
+| Kamakshi Amman Temple | Amman Temples, Pilgrimage Temples, Kanchipuram Temples | `amman/kamakshi-amman.jpg` | 720 × 480 | Wikimedia Commons photograph | Pinakpani / CC BY 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Kamakshi_Amman_Temple_complex_and_main_building_at_Kanchipuram_10.jpg) |
+| Kanjanur Agneeswarar Temple | Navagraha Temples, Famous Shiva Temples | `navagraha/kanjanur-agneeswarar.jpg` | 720 × 540 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Kanyakumari Bhagavathy Amman Temple | Amman Temples, Pilgrimage Temples | `amman/kanyakumari-bhagavathy.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Kapaleeswarar Temple | Famous Shiva Temples, Pilgrimage Temples | `shiva/kapaleeswarar.jpg` | 720 × 480 | Wikimedia Commons photograph | G V Balasubramanian / CC BY-SA 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:MylaporeKapaleeshwararTemple.jpg) |
+| Keezhperumpallam Naganathaswamy Temple | Navagraha Temples, Famous Shiva Temples | `navagraha/keezhperumpallam-naganathaswamy.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Kumarakottam Murugan Temple | Famous Murugan Temples, Pilgrimage Temples, Kanchipuram Temples | `murugan/kumarakottam.jpg` | 720 × 480 | Wikimedia Commons photograph | Rajendran Ganesan / CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Kumarakottam_Temple_towers.jpg) |
+| Marudamalai Murugan Temple | Famous Murugan Temples, Pilgrimage Temples | `murugan/marudamalai.jpg` | 720 × 480 | Wikimedia Commons photograph | Ravidreams / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Maruthamalai_Temple_Tower.jpg) |
+| Meenakshi Amman Temple | Amman Temples, Famous Shiva Temples, Pilgrimage Temples | `amman/meenakshi-amman.jpg` | 720 × 480 | Wikimedia Commons photograph | Kumar Appaiah / CC BY-SA 2.5 | [Commons](https://commons.wikimedia.org/wiki/File:Madurai_Meenakshi_temple_2.jpg) |
+| Natham Vijayasana Perumal Temple | Navatirupathi, Famous Vishnu Temples | `navatirupathi/natham.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Palani Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Pilgrimage Temples | `arupadai-veedu/palani-murugan.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Pazhamudircholai Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Pilgrimage Temples | `arupadai-veedu/pazhamudircholai-murugan.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Perungulam Mayakoothar Temple | Navatirupathi, Famous Vishnu Temples | `navatirupathi/perungulam.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Ramanathaswamy Temple | Famous Shiva Temples, Pilgrimage Temples | `shiva/ramanathaswamy.jpg` | 720 × 480 | Wikimedia Commons photograph | Ssriram mt / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Ramanathaswamy_temple4.JPG) |
+| Sabarimala Ayyappa Temple | Sabarimala, Pilgrimage Temples | `sabarimala/sabarimala-ayyappa.jpg` | 720 × 480 | Wikimedia Commons photograph | AnjanaMenon at Malayalam Wikipedia / CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:Shabarimala.JPG) |
+| Samayapuram Mariamman Temple | Amman Temples, Pilgrimage Temples | `amman/samayapuram.jpg` | 720 × 480 | Wikimedia Commons photograph | Thamizhpparithi Maari / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Temple_tower_of_Samayapuram_Mariamman.jpg) |
+| Sri Ranganathaswamy Temple | Famous Vishnu Temples, Pilgrimage Temples | `vishnu/srirangam.jpg` | 720 × 480 | Wikimedia Commons photograph | Writer hit / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Srirangam_Temple_Gopuram_View.jpg) |
+| Sri Venkateswara Temple, Tirumala | Pilgrimage Temples, Famous Vishnu Temples | `pilgrimage/tirupati-venkateswara.jpg` | 720 × 480 | Wikimedia Commons photograph | Adityamadhav83 / CC BY-SA 3.0 | [Commons](https://commons.wikimedia.org/wiki/File:A_View_of_Tirumala_Venkateswara_Temple.JPG) |
+| Srikalahasteeswara Temple | Pancha Bhoota Sthalams, Famous Shiva Temples | `pancha-bhoota/srikalahasti.jpg` | 720 × 480 | Wikimedia Commons photograph | iMahesh / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Srikalahasti_temple_and_Hill.jpg) |
+| Srivaikuntam Vaikuntanathar Temple | Navatirupathi, Famous Vishnu Temples, Pilgrimage Temples | `navatirupathi/srivaikuntam.jpg` | 720 × 480 | Wikimedia Commons photograph | Vinayaraj / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Srivaikuntanathan_Perumal_Temple_in_Srivaikuntam_2014_(11).jpg) |
+| Suryanar Kovil | Navagraha Temples, Pilgrimage Temples | `navagraha/suryanar-kovil.jpg` | 720 × 540 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Swamimalai Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Pilgrimage Temples | `arupadai-veedu/swamimalai-murugan.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Thenthiruperai Makara Nedunkuzhaikathar Temple | Navatirupathi, Famous Vishnu Temples | `navatirupathi/thenthiruperai.jpg` | 720 × 480 | Wikimedia Commons photograph | Jagadeeswaran Natarajan / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Chithira_Kavi,_Thenthiruperai_Temple.jpg) |
+| Thingalur Kailasanathar Temple | Navagraha Temples, Famous Shiva Temples | `navagraha/thingalur-kailasanathar.jpg` | 720 × 540 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Thirukolur Vaithamanidhi Perumal Temple | Navatirupathi, Famous Vishnu Temples | `navatirupathi/thirukolur.jpg` | 720 × 480 | Wikimedia Commons photograph | Vishwa Sundar / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Thirukkolur_Vaithamanithi_Perumal_temple.jpg) |
+| Thirunageswaram Naganathaswamy Temple | Navagraha Temples, Famous Shiva Temples | `navagraha/thirunageswaram-naganathaswamy.jpg` | 720 × 540 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Thirunallar Saniswaran Temple | Navagraha Temples, Famous Shiva Temples | `navagraha/thirunallar-saniswaran.jpg` | 720 × 540 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Thiruparankundram Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Pilgrimage Temples | `arupadai-veedu/thiruparankundram-murugan.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Thirupuliyangudi Perumal Temple | Navatirupathi, Famous Vishnu Temples | `navatirupathi/thirupuliyangudi.jpg` | 720 × 480 | Wikimedia Commons photograph | Ssriram mt / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Thirupuliyangudi3.jpg) |
+| Thiruthani Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Pilgrimage Temples | `arupadai-veedu/thiruthani-murugan.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Thiruvenkadu Swetharanyeswarar Temple | Navagraha Temples, Famous Shiva Temples | `navagraha/thiruvenkadu-swetharanyeswarar.jpg` | 720 × 540 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Tholaivillimangalam Aravindalochanar Temple | Navatirupathi, Famous Vishnu Temples | `navatirupathi/tholaivillimangalam-aravindalochanar.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Tholaivillimangalam Devapiran Temple | Navatirupathi, Famous Vishnu Temples | `navatirupathi/tholaivillimangalam-devapiran.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Tiruchendur Murugan Temple | Arupadai Veedu, Famous Murugan Temples, Pilgrimage Temples | `arupadai-veedu/tiruchendur-murugan.jpg` | 720 × 480 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Ulagalanda Perumal Temple | Famous Vishnu Temples, Pilgrimage Temples, Kanchipuram Temples | `vishnu/ulagalanda-perumal.jpg` | 720 × 480 | Wikimedia Commons photograph | Luistxo / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Ulagalanda_Perumal.jpg) |
+| Vaikunta Perumal Temple | Famous Vishnu Temples, Pilgrimage Temples, Kanchipuram Temples | `vishnu/vaikunta-perumal.jpg` | 720 × 480 | Wikimedia Commons photograph | Richard Mortel from Riyadh, Saudi Arabia / CC BY 2.0 | [Commons](https://commons.wikimedia.org/wiki/File:Vaikuntha_Perumal_Temple,_Kanchipuram,_dedicated_to_Vishnu,_Pallava_period,_8th_century.jpg) |
+| Vaitheeswaran Koil | Navagraha Temples, Famous Shiva Temples, Pilgrimage Temples | `navagraha/vaitheeswaran-koil.jpg` | 720 × 540 | CabConnect illustration | CabConnect / Illustrative artwork | — |
+| Varadaraja Perumal Temple | Famous Vishnu Temples, Pilgrimage Temples, Kanchipuram Temples | `vishnu/varadaraja.jpg` | 720 × 480 | Wikimedia Commons photograph | Ssriram mt / CC BY-SA 4.0 | [Commons](https://commons.wikimedia.org/wiki/File:Varadaraja_Perumal_Temple_Kanchipuram_(2).jpg) |
+
+## Notes
+
+- Images are stored under `public/images/temples/<category>/<slug>.jpg` and are referenced from `src/temples/templeData.js`.
+- Wikimedia Commons photographs are cropped for layout; the source link identifies the original file and licence.
+- CabConnect illustrations are marked as artwork in both the inventory and the card alt text. They should not be described as photographs of the temple.
+- The Custom Temple Tour mode does not add catalogue images for customer-entered stops; those cards use the branded fallback until a photo is supplied.
