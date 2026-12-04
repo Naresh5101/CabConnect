@@ -39,7 +39,6 @@
 .temple-custom-error{margin:9px 0 0!important;color:#a43f2f!important;font-size:9px!important}
 .temple-custom-add-button{margin-top:10px;padding:9px 12px;border:1px solid #244333;border-radius:7px;background:#244333;color:#fff;font-family:inherit;font-size:9px;font-weight:700;cursor:pointer}
 .temple-custom-message{margin:7px 0 0;color:#41684a;font-size:9px;line-height:1.5}
-.temple-card-custom-label{align-self:center;color:#8b6a3c;font-size:8px;font-weight:700}
 .temple-card-list{display:grid;gap:8px;max-height:760px;overflow:auto;padding:1px 4px 1px 1px;scrollbar-width:thin}
 .temple-card{display:grid;grid-template-columns:88px minmax(0,1fr) auto;align-items:start;gap:11px;padding:12px;border:1px solid #e2e8df;border-radius:9px;background:#fff;transition:border .2s,background .2s}
 .temple-card.selected{border-color:#91b77c;background:#f7fbf3}
@@ -56,9 +55,6 @@
 .temple-facts{display:flex;flex-wrap:wrap;gap:3px 10px;margin:5px 0;color:#728075;font-size:9px;line-height:1.5}
 .temple-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .temple-tags span{padding:3px 6px;border-radius:4px;background:#f2f4ef;color:#778278;font-size:7px}
-.temple-card-links{display:flex;flex-wrap:wrap;gap:12px;margin-top:7px}
-.temple-card-links a{color:#557854;font-size:8px;font-weight:700}
-.temple-card-links .temple-photo-credit{color:#819083;font-size:8px;font-weight:500;line-height:1.45;overflow-wrap:anywhere}
 .temple-select-button{align-self:center;padding:8px 9px;white-space:nowrap}
 .temple-card.selected .temple-select-button{background:#e8f1e1;border-color:#c7d9bb}
 .temple-empty-state{padding:20px;text-align:center;color:#778278;font-size:11px}
@@ -186,6 +182,8 @@
 .route-stop-name{font-size:10px}
 .route-order-buttons button{width:30px;height:30px;border-radius:8px;font-size:14px;transition:background .18s,border-color .18s}
 .route-order-buttons button:not(:disabled):hover{border-color:#aec4a2;background:#f1f7ec}
+.route-order-buttons .route-remove-button{border-color:#ead8d3;background:#fffafa;color:#a64d42;font-size:17px;font-weight:700}
+.route-order-buttons .route-remove-button:hover{border-color:#d8aaa1;background:#fff0ed;color:#84352d}
 .temple-form-grid{gap:14px 12px;margin-top:19px}
 .temple-form-grid .field>span,.temple-form-grid .address-label{font-size:10px}
 .temple-form-grid .field input,.temple-form-grid .field select,.temple-form-grid .field textarea{min-height:42px;border-radius:9px;font-size:11px}

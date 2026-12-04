@@ -39,11 +39,6 @@ function TempleImage({ temple }) {
   </div>;
 }
 
-function directionsUrl(temple) {
-  const destination = [temple.name, temple.town, temple.district, temple.state, "India"].filter(Boolean).join(", ");
-  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destination)}`;
-}
-
 export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomplete, vehicles, whatsappNumber, tariff, googleMapsApiKey = "" }) {
   const vehicleOptions = useMemo(() => getTourVehicleOptions(vehicles), [vehicles]);
   const [categoryId, setCategoryId] = useState("arupadai");
@@ -404,7 +399,6 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
             <div className="temple-card-list" aria-live="polite">
               {visibleTemples.map((temple) => {
                 const isSelected = selectedIds.includes(temple.id);
-                const photoCredit = templePhotoCredits[temple.image];
                 return <article className={`temple-card ${isSelected ? "selected" : ""}`} key={temple.id}>
                   <TempleImage temple={temple} />
                   <div className="temple-card-copy">
@@ -412,13 +406,6 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
                     {temple.tamilName && <p className="temple-tamil" lang="ta">{temple.tamilName}</p>}
                     <p className="temple-facts"><span>{temple.deity}</span><span>{temple.custom ? temple.town : `${temple.town} · ${temple.district} district`}</span></p>
                     <div className="temple-tags">{temple.categories.map((id) => <span key={id}>{templeCategories.find((category) => category.id === id)?.label || id}</span>)}</div>
-                    <div className="temple-card-links">
-                      <a href={directionsUrl(temple)} target="_blank" rel="noreferrer">Directions ↗</a>
-                      {temple.source?.includes("https://") ? <a href={temple.source.slice(temple.source.indexOf("https://"))} target="_blank" rel="noreferrer">Source ↗</a> : <span className="temple-card-custom-label">Custom stop added by you</span>}
-                      {photoCredit && (photoCredit.source
-                        ? <a className="temple-photo-credit" href={photoCredit.source} target="_blank" rel="noreferrer">Photo: {photoCredit.artist} / {photoCredit.license} ↗</a>
-                        : <span className="temple-photo-credit">Illustration: {photoCredit.artist}</span>)}
-                    </div>
                   </div>
                   <button type="button" className="temple-select-button" aria-pressed={isSelected} onClick={() => toggleTemple(temple.id)}>{isSelected ? "Selected ✓" : "Add temple +"}</button>
                 </article>;
@@ -451,10 +438,14 @@ export default function TempleTours({ unpublishedTempleIds = [], AddressAutocomp
               {!selectedTemples.length && <div className="selected-route-empty"><span aria-hidden="true">⌖</span><strong>Your pilgrimage starts here</strong><small>Add temples from the catalogue to build your route.</small></div>}
               {selectedTemples.map((temple, index) => <div className="selected-route-stop" key={temple.id}>
                 <span className="route-stop-number">{index + 1}</span><span className="route-stop-name">{temple.name}<small>{temple.town}</small></span>
-                <div className="route-order-buttons"><button type="button" aria-label={`Move ${temple.name} up`} onClick={() => moveTemple(index, -1)} disabled={index === 0}>↑</button><button type="button" aria-label={`Move ${temple.name} down`} onClick={() => moveTemple(index, 1)} disabled={index === selectedTemples.length - 1}>↓</button></div>
+                <div className="route-order-buttons">
+                  <button type="button" aria-label={`Move ${temple.name} up`} onClick={() => moveTemple(index, -1)} disabled={index === 0}>↑</button>
+                  <button type="button" aria-label={`Move ${temple.name} down`} onClick={() => moveTemple(index, 1)} disabled={index === selectedTemples.length - 1}>↓</button>
+                  <button type="button" className="route-remove-button" aria-label={`Remove ${temple.name}`} title={`Remove ${temple.name}`} onClick={() => toggleTemple(temple.id)}>×</button>
+                </div>
               </div>)}
               {templeDayPlan.length > 0 && <div className="temple-day-plan">
-                <div className="temple-day-plan-heading"><strong>Suggested day-wise plan</strong><span>Up to 2 temples/day · {minimumDays} day{minimumDays === 1 ? "" : "s"} minimum</span></div>
+                <div className="temple-day-plan-heading"><strong>Suggested day-wise plan</strong><span>Same-town temples grouped · {minimumDays} day{minimumDays === 1 ? "" : "s"} minimum</span></div>
                 {templeDayPlan.map(({ day, temples: dayTemples }) => <div className="temple-day-plan-row" key={day}>
                   <strong>Day {day}</strong><span>{dayTemples.map(({ name }) => name).join(" → ")}</span>
                 </div>)}

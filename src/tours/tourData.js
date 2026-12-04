@@ -1,13 +1,4 @@
 import { additionalDestinationSpecs } from "./additionalDestinationData.js";
-import { tourPhotoCredits } from "./tourPhotoCredits.js";
-
-const photoCreditFor = (path) => {
-  const credit = tourPhotoCredits[path];
-  return credit ? {
-    photoCredit: `Photo: ${credit.artist} / Wikimedia Commons / ${credit.license}`,
-    photoCreditUrl: credit.source,
-  } : null;
-};
 
 export const tourCategories = [
   "Hill Station Getaways",
@@ -174,7 +165,6 @@ const makeAdditionalDestination = (spec) => {
   const image = `/tours/generated/hd/${spec.id}.jpg`;
   const destinationAttractionImages = {
     kanyakumari: ["kanyakumari-vivekananda-rock", "kanyakumari-thiruvalluvar-statue", "kanyakumari-padmanabhapuram-palace", "kanyakumari-sunrise"],
-    chettinad: ["chettinad-mansions", "chettinad-palace", "chettinad-athangudi-tiles", "chettinad-karaikudi-markets"],
     hogenakkal: ["hogenakkal-falls", "hogenakkal-river-viewpoints", "hogenakkal-pennagaram-countryside", "hogenakkal-coracle"],
     courtallam: ["courtallam-main-falls", "courtallam-five-falls", "courtallam-old-falls", "courtallam-kasi-viswanathar-temple"],
     valparai: ["valparai-tea-estates", "valparai-aliyar-dam", "valparai-monkey-falls", "valparai-nallamudi-viewpoint"],
@@ -186,23 +176,17 @@ const makeAdditionalDestination = (spec) => {
     thekkady: ["thekkady-periyar-reserve", "thekkady-periyar-lake", "thekkady-spice-plantation", "thekkady-kumily"],
     visakhapatnam: ["visakhapatnam-rk-beach", "visakhapatnam-kailasagiri", "visakhapatnam-ins-kursura", "visakhapatnam-yarada-beach"],
     "araku-valley": ["araku-borra-caves", "araku-coffee-plantations", "araku-tribal-museum", "araku-ananthagiri-viewpoint"],
-    amaravati: ["amaravati-mahachaitya", "amaravati-dhyana-buddha", "amaravati-museum", "amaravati-krishna-riverfront"],
     bengaluru: ["bengaluru-lalbagh", "bengaluru-cubbon-park", "bengaluru-palace", "bengaluru-vidhana-soudha"],
     mysuru: ["mysuru-palace", "mysuru-jaganmohan-palace", "mysuru-zoo", "mysuru-devaraja-market"],
     coorg: ["coorg-abbey-falls", "coorg-rajas-seat", "coorg-coffee-plantations", "coorg-madikeri-fort"],
-    hampi: ["hampi-bazaar", "hampi-lotus-mahal", "hampi-queens-bath", "hampi-hemakuta-hill"],
     goa: ["goa-fontainhas", "goa-basilica-bom-jesus", "goa-calangute-beach", "goa-candolim-coast"],
     varkala: ["varkala-cliff", "varkala-papanasam-beach", "varkala-janardanaswamy-temple", "varkala-kappil-beach"],
-    kumarakom: ["kumarakom-backwaters", "kumarakom-bird-sanctuary", "kumarakom-vembanad-lake", "kumarakom-aruvikkuzhi-falls"],
-    bekal: ["bekal-fort", "bekal-beach", "bekal-ananthapura-temple", "bekal-kasaragod-coast"],
     thiruvananthapuram: ["thiruvananthapuram-padmanabhaswamy", "thiruvananthapuram-napier-museum", "thiruvananthapuram-kuthira-malika", "thiruvananthapuram-kovalam-beach"],
     guruvayur: ["guruvayur-temple", "guruvayur-mammiyoor-temple", "guruvayur-punnathur-kotta", "guruvayur-chavakkad-beach"],
     thrissur: ["thrissur-vadakkunnathan-temple", "thrissur-athirappilly-falls", "thrissur-pooram", "thrissur-sakthan-thampuran-palace"],
   };
   const attractionImages = destinationAttractionImages[spec.id]?.map((filename) => `/tours/generated/attractions/${filename}.jpg`);
-  const imageAlt = spec.heroAlt || (tourPhotoCredits[image]
-    ? `Travel photograph of ${spec.name}, ${spec.state}`
-    : `AI-generated scenic illustration for ${spec.name}; representative artwork, not a documentary photograph`);
+  const imageAlt = `AI-generated scenic illustration for ${spec.name}; representative artwork, not a documentary photograph`;
   const mahabalipuramAttractions = [
     ["Shore Temple", "Pallava-era stone shrines beside the Bay of Bengal.", "shore-temple"],
     ["Pancha Rathas", "Monolithic rock-cut monuments traditionally known as the Five Rathas.", "pancha-rathas"],
@@ -234,14 +218,12 @@ const makeAdditionalDestination = (spec) => {
     }))
     : spec.highlights.slice(0, 4).map((name, index) => {
       const attractionImage = attractionImages?.[index] || image;
-      const photo = photoCreditFor(attractionImage);
       return {
         name,
         description: `A well-known ${spec.experience.toLowerCase()} stop to consider during your ${spec.name} visit. Confirm current access and local timings before travel.`,
         image: attractionImage,
-        alt: `${name} in ${spec.name}, ${spec.state}`,
-        credit: photo?.photoCredit || "AI-generated destination illustration",
-        ...(photo ? { creditUrl: photo.photoCreditUrl } : {}),
+        alt: `AI-generated illustration of ${name} in ${spec.name}, ${spec.state}`,
+        credit: "AI-generated destination illustration",
       };
     });
   const itinerary = spec.id === "pondicherry" ? [
@@ -261,7 +243,6 @@ const makeAdditionalDestination = (spec) => {
     slug: `/tour-packages/${spec.id}`,
     hero: image,
     alt: imageAlt,
-    ...(photoCreditFor(image) || {}),
     durationDays: String(spec.durationDays),
     duration: `Suggested ${spec.durationDays} days`,
     category: spec.category || ["Family Holidays", "Outstation Road Trips"],

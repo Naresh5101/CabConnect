@@ -1,7 +1,7 @@
 // Image credits for temple catalogue cards.
 // Wikimedia Commons photographs are cropped for layout; follow the source
 // link for the original file and full licence terms. Entries marked
-// "Illustrative artwork" are original CabConnect illustrations.
+// "Illustrative artwork" are CabConnect AI-generated illustrations.
 export const templePhotoCredits = {
   "/images/temples/amman/kamakshi-amman.jpg": { artist: "Pinakpani", license: "CC BY 4.0", source: "https://commons.wikimedia.org/wiki/File:Kamakshi_Amman_Temple_complex_and_main_building_at_Kanchipuram_10.jpg" },
   "/images/temples/amman/kanyakumari-bhagavathy.jpg": { artist: "CabConnect", license: "Illustrative artwork", source: null },
@@ -24,15 +24,6 @@ export const templePhotoCredits = {
   "/images/temples/navagraha/thirunallar-saniswaran.jpg": { artist: "CabConnect", license: "Illustrative artwork", source: null },
   "/images/temples/navagraha/thiruvenkadu-swetharanyeswarar.jpg": { artist: "CabConnect", license: "Illustrative artwork", source: null },
   "/images/temples/navagraha/vaitheeswaran-koil.jpg": { artist: "CabConnect", license: "Illustrative artwork", source: null },
-  "/images/temples/navatirupathi/alwarthirunagari.jpg": { artist: "Madhavan. A", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Alwarthirunagari_Perumal_Temple_01.jpg" },
-  "/images/temples/navatirupathi/natham.jpg": { artist: "CabConnect", license: "Illustrative artwork", source: null },
-  "/images/temples/navatirupathi/perungulam.jpg": { artist: "CabConnect", license: "Illustrative artwork", source: null },
-  "/images/temples/navatirupathi/srivaikuntam.jpg": { artist: "Vinayaraj", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Srivaikuntanathan_Perumal_Temple_in_Srivaikuntam_2014_(11).jpg" },
-  "/images/temples/navatirupathi/thenthiruperai.jpg": { artist: "Jagadeeswaran Natarajan", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Chithira_Kavi,_Thenthiruperai_Temple.jpg" },
-  "/images/temples/navatirupathi/thirukolur.jpg": { artist: "Vishwa Sundar", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Thirukkolur_Vaithamanithi_Perumal_temple.jpg" },
-  "/images/temples/navatirupathi/thirupuliyangudi.jpg": { artist: "Ssriram mt", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Thirupuliyangudi3.jpg" },
-  "/images/temples/navatirupathi/tholaivillimangalam-aravindalochanar.jpg": { artist: "CabConnect", license: "Illustrative artwork", source: null },
-  "/images/temples/navatirupathi/tholaivillimangalam-devapiran.jpg": { artist: "CabConnect", license: "Illustrative artwork", source: null },
   "/images/temples/pancha-bhoota/arunachaleswarar.jpg": { artist: "N. Vivekananthamoorthy", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Thiruvannamalai_Arunachaleswarar_Temple_Rajagopuram.jpg" },
   "/images/temples/pancha-bhoota/chidambaram-nataraja.jpg": { artist: "Nittavinoda", license: "CC BY-SA 4.0", source: "https://commons.wikimedia.org/wiki/File:Temple_Tank_in_Nataraja_Temple,_Chidambaram.jpg" },
   "/images/temples/pancha-bhoota/ekambareswarar.jpg": { artist: "tshrinivasan", license: "CC BY-SA 3.0", source: "https://commons.wikimedia.org/wiki/File:Ekambareswarar_Temple_Kanchipuram.jpeg" },

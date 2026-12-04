@@ -34,10 +34,35 @@ export function toggleTempleSelection(selectedIds, templeId) {
 }
 
 export function buildTempleDayPlan(orderedTemples = []) {
-  return Array.from({ length: Math.ceil(orderedTemples.length / 2) }, (_, index) => ({
-    day: index + 1,
-    temples: orderedTemples.slice(index * 2, index * 2 + 2),
-  }));
+  const townGroups = orderedTemples.reduce((groups, temple) => {
+    const townKey = [temple.town, temple.district, temple.state]
+      .map((value) => String(value || "").trim().toLocaleLowerCase().replace(/\s+/g, " "))
+      .join("|");
+    const lastGroup = groups.at(-1);
+    if (lastGroup?.townKey === townKey) lastGroup.temples.push(temple);
+    else groups.push({ townKey, temples: [temple] });
+    return groups;
+  }, []);
+
+  const days = [];
+  let currentDay = [];
+  for (const group of townGroups) {
+    if (group.temples.length > 1) {
+      if (currentDay.length) days.push(currentDay);
+      days.push(group.temples);
+      currentDay = [];
+      continue;
+    }
+
+    currentDay.push(group.temples[0]);
+    if (currentDay.length === 2) {
+      days.push(currentDay);
+      currentDay = [];
+    }
+  }
+  if (currentDay.length) days.push(currentDay);
+
+  return days.map((dayTemples, index) => ({ day: index + 1, temples: dayTemples }));
 }
 
 export function buildTempleGeocodeQuery(temple) {

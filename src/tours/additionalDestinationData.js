@@ -38,4 +38,6 @@ const roadTrips = [
   { id: "thrissur", name: "Thrissur", state: "Kerala", region: "Thrissur District", durationDays: 2, experience: "culture, festival and heritage", category: ["Culture & Heritage", "Family Holidays", "Friends Trip", "Weekend Trips"], summary: "A cultural city break with temple heritage and the Western Ghats waterfall country.", overview: "Thrissur is known for its temple heritage and festival culture, with Athirappilly Falls and the surrounding countryside within reach. The plan keeps one day for the city and one for the waterfall drive; festival dates, waterfall access and local conditions can change the schedule.", heroAlt: "Vadakkunnathan Temple in Thrissur, Kerala", highlights: ["Vadakkunnathan Temple", "Athirappilly Falls", "Thrissur Pooram", "Sakthan Thampuran Palace"], faqs: [["When is Thrissur Pooram?", "The festival follows the Malayalam calendar and usually falls in spring. Check the official festival dates before planning around it."], ["Is Athirappilly suitable for a day trip?", "Yes, but the drive and access can take most of a day. Confirm current waterfall access and weather conditions before setting out."]], sourceLinks: [{ label: "Kerala Tourism · Thrissur", href: "https://www.keralatourism.org/destination/thrissur/99" }] },
 ];
 
-export { roadTrips as additionalDestinationSpecs };
+const removedDestinationIds = new Set(["chettinad", "kumarakom", "bekal", "hampi", "amaravati"]);
+
+export const additionalDestinationSpecs = roadTrips.filter(({ id }) => !removedDestinationIds.has(id));

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { temples } from "./templeData.js";
+import { templeCategories, temples } from "./templeData.js";
 import { templePhotoCredits } from "./templePhotoCredits.js";
 import {
   buildTempleWhatsAppMessage,
@@ -40,6 +40,22 @@ test("Tirupati and Sabarimala are available as pilgrimage stops", () => {
   assert.ok(sabarimala?.categories.includes("sabarimala"));
   assert.equal(filterTempleCatalogue(temples, "sabarimala").length, 1);
   assert.ok(Number.isFinite(tirupati?.coordinates?.lat) && Number.isFinite(sabarimala?.coordinates?.lon));
+});
+
+test("Navatirupathi category and temples are removed from the catalogue", () => {
+  const removedIds = [
+    "srivaikuntam",
+    "natham",
+    "thirupuliyangudi",
+    "alwarthirunagari",
+    "thenthiruperai",
+    "thirukolur",
+    "tholaivillimangalam-devapiran",
+    "tholaivillimangalam-aravindalochanar",
+    "perungulam",
+  ];
+  assert.ok(templeCategories.every(({ id }) => id !== "navatirupathi"));
+  assert.ok(removedIds.every((id) => !temples.some((temple) => temple.id === id)));
 });
 
 test("custom temple stops geocode and appear in route requests", () => {
@@ -87,7 +103,7 @@ test("selection toggles preserve order and support mixing categories", () => {
   assert.deepEqual(toggleTempleSelection(selected, "meenakshi"), ["palani", "tiruchendur"]);
 });
 
-test("day plan keeps the selected order and groups at most two temples per day", () => {
+test("day plan keeps selected order and groups same-town temples together", () => {
   const selected = temples.slice(0, 5);
   const plan = buildTempleDayPlan(selected);
   assert.deepEqual(plan.map(({ day, temples: dayTemples }) => [day, dayTemples.map(({ id }) => id)]), [
@@ -96,6 +112,11 @@ test("day plan keeps the selected order and groups at most two temples per day",
     [3, [selected[4].id]],
   ]);
   assert.deepEqual(buildTempleDayPlan(), []);
+
+  const kanchipuramTemples = temples.filter(({ categories }) => categories.includes("kanchipuram"));
+  const cityPlan = buildTempleDayPlan(kanchipuramTemples);
+  assert.equal(cityPlan.length, 1);
+  assert.deepEqual(cityPlan[0].temples.map(({ id }) => id), kanchipuramTemples.map(({ id }) => id));
 });
 
 test("temple lookup query removes repeated name and town components", () => {

@@ -1,6 +1,14 @@
 import { requireSupabase } from "../lib/supabase";
 import type { Json } from "../types/database";
 
+const removedPackageSlugs = new Set([
+  "/tour-packages/chettinad",
+  "/tour-packages/kumarakom",
+  "/tour-packages/bekal",
+  "/tour-packages/hampi",
+  "/tour-packages/amaravati",
+]);
+
 export interface PublishedTourPackage {
   slug: string;
   package_data: Json;
@@ -13,5 +21,5 @@ export async function fetchPublishedTourPackages(): Promise<PublishedTourPackage
     .eq("is_published", true)
     .order("sort_order", { ascending: true });
   if (error) throw new Error(error.message);
-  return data || [];
+  return (data || []).filter((row) => !removedPackageSlugs.has(row.slug));
 }
